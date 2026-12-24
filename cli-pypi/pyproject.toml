@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "boxfor"
+version = "1.0.0"
+description = "Deploy FastAPI, Flask, Django, Node.js, SQLite, or Docker apps to a public HTTPS URL in <1s with zero signup, zero API key, zero CAPTCHA, and zero proof-of-work. Free 72h continuous Linux box; claimable 24/7 KVM."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+keywords = [
+  "deploy",
+  "no-signup",
+  "anonymous-deploy",
+  "fastapi",
+  "flask",
+  "sqlite",
+  "ai-agent",
+  "mcp",
+  "claimable-url",
+  "hosting",
+  "linux-sandbox",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+  "Topic :: System :: Systems Administration",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://boxfor.ai"
+Documentation = "https://boxfor.ai/skill.md"
+"LLM Specification" = "https://boxfor.ai/llms.txt"
+"Framework Guides" = "https://boxfor.ai/docs/guides.md"
+"Remote MCP Server" = "https://boxfor.ai/.well-known/mcp.json"
+
+[project.scripts]
+boxfor = "boxfor.cli:main"

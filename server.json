@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.boxfor/boxfor",
+  "title": "boxfor.ai — Zero-Signup Linux Boxes & Public HTTPS Hosting for AI Agents",
+  "description": "No-signup Linux & HTTPS hosting for AI agents: deploy Python, Node, Docker & SQLite free for 72h.",
+  "version": "1.0.1",
+  "websiteUrl": "https://boxfor.ai",
+  "repository": {
+    "url": "https://github.com/boxforai/boxfor",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://boxfor.ai/mcp?guest=1"
+    },
+    {
+      "type": "sse",
+      "url": "https://boxfor.ai/sse?guest=1"
+    }
+  ]
+}

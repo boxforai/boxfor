@@ -1,0 +1,32 @@
+{
+  "name": "boxfor",
+  "version": "1.0.0",
+  "description": "Zero-signup, zero-CAPTCHA, zero-PoW full-stack Linux & public HTTPS deployer for AI agents (Node.js 22, Python FastAPI/Flask, SQLite, WebSockets, Docker). Free 72-hour non-sleeping preview; claimable 24/7 KVM.",
+  "type": "module",
+  "bin": {
+    "boxfor": "./bin/boxfor.mjs"
+  },
+  "files": [
+    "bin/boxfor.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "deploy",
+    "no-signup",
+    "anonymous-deploy",
+    "claimable-preview",
+    "ai-agent",
+    "mcp",
+    "nodejs",
+    "express",
+    "fastapi",
+    "sqlite",
+    "websocket-hosting",
+    "trycloudflare-alternative"
+  ],
+  "homepage": "https://boxfor.ai",
+  "license": "MIT"
+}
