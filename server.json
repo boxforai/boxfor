@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.boxfor/boxfor",
   "title": "boxfor \u2014 26-Tool MCP Server for Ubuntu 24.04 Linux VMs & Instant HTTPS Hosting",
-  "description": "Open-source MCP server to provision Ubuntu 24.04 Linux VMs and deploy local projects or OSS apps to HTTPS/WSS.",
-  "version": "1.2.0",
+  "description": "26-tool MCP server for Ubuntu 24.04 Linux VMs and zero-signup HTTPS/WSS app deployment.",
+  "version": "1.2.1",
   "websiteUrl": "https://boxfor.ai",
   "repository": {
     "url": "https://github.com/boxforai/boxfor",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "boxfor",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "transport": {
         "type": "stdio"
       }
@@ -21,7 +21,7 @@
     {
       "registryType": "pypi",
       "identifier": "boxfor",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "transport": {
         "type": "stdio"
       }

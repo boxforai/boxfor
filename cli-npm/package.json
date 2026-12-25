@@ -1,6 +1,6 @@
 {
   "name": "boxfor",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "MCP Server & CLI for isolated Ubuntu 24.04 Linux VMs and zero-signup public HTTPS/WSS hosting (26 tools)",
   "type": "module",
   "bin": {
@@ -30,5 +30,6 @@
     "url": "git+https://github.com/boxforai/boxfor.git"
   },
   "homepage": "https://boxfor.ai",
-  "license": "MIT"
+  "license": "MIT",
+  "mcpName": "ai.boxfor/boxfor"
 }

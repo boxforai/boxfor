@@ -2,7 +2,7 @@
  * Complete 26-tool MCP Schema & Capability Definitions for boxfor MCP Server.
  * Served directly in-process during `tools/list` (works 100% offline for schema inspection).
  */
-export const SERVER_VERSION = '1.2.0';
+export const SERVER_VERSION = '1.2.1';
 export const MCP_TOOLS = [
   {
     "name": "deploy_local_directory",

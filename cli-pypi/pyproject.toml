@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "boxfor"
-version = "1.2.0"
+version = "1.2.1"
 description = "Zero-signup Ubuntu Linux & public HTTPS MCP server and CLI deployer for AI agents (FastAPI, Flask, Node.js 22, SQLite, WebSockets, Docker). Free 72h continuous Linux box; claimable 24/7 KVM."
 readme = "README.md"
 requires-python = ">=3.9"

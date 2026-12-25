@@ -24,3 +24,5 @@ uvx boxfor deploy --github https://github.com/owner/repo
 - Guest zero-auth MCP endpoint: `https://boxfor.ai/mcp?guest=1`
 - Agent Skill (`SKILL.md`): `https://boxfor.ai/skill.md`
 - Full LLM spec: `https://boxfor.ai/llms.txt`
+
+mcp-name: ai.boxfor/boxfor
