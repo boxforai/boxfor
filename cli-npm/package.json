@@ -1,7 +1,7 @@
 {
   "name": "boxfor",
-  "version": "1.0.0",
-  "description": "Zero-signup, zero-CAPTCHA, zero-PoW full-stack Linux & public HTTPS deployer for AI agents (Node.js 22, Python FastAPI/Flask, SQLite, WebSockets, Docker). Free 72-hour non-sleeping preview; claimable 24/7 KVM.",
+  "version": "1.1.0",
+  "description": "Zero-signup, zero-CAPTCHA, zero-PoW Ubuntu Linux & public HTTPS MCP server and CLI deployer for AI agents (Node.js 22, Python FastAPI/Flask, SQLite, WebSockets, Docker). Free 72-hour non-sleeping preview; claimable 24/7 KVM.",
   "type": "module",
   "bin": {
     "boxfor": "bin/boxfor.mjs"

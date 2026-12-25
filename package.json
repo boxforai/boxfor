@@ -1,0 +1,13 @@
+{
+  "name": "boxfor",
+  "version": "1.1.0",
+  "description": "Zero-signup Ubuntu Linux & public HTTPS MCP server and CLI deployer for AI agents (https://boxfor.ai)",
+  "type": "module",
+  "bin": {
+    "boxfor": "./cli-npm/bin/boxfor.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
