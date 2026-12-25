@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import readline from "node:readline";
+import { runStdioServer } from "../src/mcp-server.mjs";
 
 const ENDPOINT = (process.env.BOXFOR_API_URL || "https://boxfor.ai").replace(/\/+$/, "");
 const CLAIM_FILE_DEFAULT = ".boxfor-claim.json";
@@ -63,32 +63,7 @@ async function main() {
   }
 
   if (sub === "mcp") {
-    const mcpUrl = token ? `${endpoint}/mcp?token=${encodeURIComponent(token)}` : `${endpoint}/mcp?guest=1`;
-    let sessionId = "";
-    const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-    for await (const rawLine of rl) {
-      const line = rawLine.trim();
-      if (!line) continue;
-      const hdrs = {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        "User-Agent": "boxfor-mcp-stdio/1.1 (+https://boxfor.ai)",
-      };
-      if (sessionId) hdrs["Mcp-Session-Id"] = sessionId;
-      try {
-        const r = await fetch(mcpUrl, { method: "POST", headers: hdrs, body: line });
-        const sid = r.headers.get("mcp-session-id");
-        if (sid) sessionId = sid;
-        const body = (await r.text()).trim();
-        if (body) process.stdout.write(body + "\n");
-      } catch (err) {
-        let msgId = null;
-        try { msgId = JSON.parse(line).id ?? null; } catch {}
-        if (msgId !== null && msgId !== undefined) {
-          process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msgId, error: { code: -32000, message: String(err.message || err) } }) + "\n");
-        }
-      }
-    }
+    await runStdioServer({ endpoint, apiKey: token || saved.api_key || "" });
     return;
   }
 

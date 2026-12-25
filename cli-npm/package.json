@@ -1,40 +1,34 @@
 {
   "name": "boxfor",
-  "version": "1.1.0",
-  "description": "Zero-signup, zero-CAPTCHA, zero-PoW Ubuntu Linux & public HTTPS MCP server and CLI deployer for AI agents (Node.js 22, Python FastAPI/Flask, SQLite, WebSockets, Docker). Free 72-hour non-sleeping preview; claimable 24/7 KVM.",
+  "version": "1.2.0",
+  "description": "MCP Server & CLI for isolated Ubuntu 24.04 Linux VMs and zero-signup public HTTPS/WSS hosting (26 tools)",
   "type": "module",
   "bin": {
-    "boxfor": "bin/boxfor.mjs"
+    "boxfor": "./bin/boxfor.mjs",
+    "boxfor-mcp": "./src/mcp-server.mjs"
   },
   "files": [
-    "bin/boxfor.mjs",
+    "bin",
+    "src",
     "README.md"
   ],
   "engines": {
     "node": ">=18"
   },
   "keywords": [
-    "deploy",
-    "no-signup",
-    "anonymous-deploy",
-    "claimable-preview",
-    "ai-agent",
     "mcp",
-    "nodejs",
-    "express",
-    "fastapi",
-    "sqlite",
-    "websocket-hosting",
-    "trycloudflare-alternative"
+    "mcp-server",
+    "modelcontextprotocol",
+    "ai-agents",
+    "linux-sandbox",
+    "deploy",
+    "hosting",
+    "claude"
   ],
-  "homepage": "https://boxfor.ai",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/boxforai/boxfor.git",
-    "directory": "cli-npm"
+    "url": "git+https://github.com/boxforai/boxfor.git"
   },
-  "bugs": {
-    "url": "https://github.com/boxforai/boxfor/issues"
-  },
+  "homepage": "https://boxfor.ai",
   "license": "MIT"
 }

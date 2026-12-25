@@ -1,40 +1,45 @@
-# boxfor.ai — Zero-Signup Ubuntu Linux & Public HTTPS MCP Server + CLI for AI Agents
+# boxfor — Open-Source MCP Server for Isolated Ubuntu 24.04 Linux VMs & Instant HTTPS Hosting
 
-[![run live 72h free](https://boxfor.ai/badge.svg)](https://boxfor.ai)
-[![boxfor.ai MCP connector](https://glama.ai/mcp/connectors/ai.boxfor/boxforai/badges/score.svg)](https://glama.ai/mcp/connectors/ai.boxfor/boxforai)
+[![boxfor MCP server](https://glama.ai/mcp/servers/boxforai/boxfor/badges/score.svg)](https://glama.ai/mcp/servers/boxforai/boxfor)
+[![npm version](https://img.shields.io/npm/v/boxfor?label=npm%20boxfor)](https://www.npmjs.com/package/boxfor)
 [![PyPI version](https://img.shields.io/pypi/v/boxfor?label=PyPI%20boxfor)](https://pypi.org/project/boxfor/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Give any AI coding or chat agent (**Claude**, **Cline**, **Cursor**, **ChatGPT**, **Codex**, **Windsurf**, **OpenHands**, **DeepSeek**) an isolated Ubuntu 24.04 Linux box, persistent `/data` NVMe disk, and a live `https://<slug>.boxfor.ai` + `wss://` URL in **<1 second** — **zero signup, zero API key, zero OAuth popup, zero CAPTCHA, and zero Proof-of-Work (`PoW`) challenge**.
+**`boxfor`** is an open-source, zero-dependency **Model Context Protocol (`MCP`) server** (implemented in both Node.js ES Modules under [`src/`](src/) and Python stdlib under [`cli-pypi/src/boxfor/mcp_server.py`](cli-pypi/src/boxfor/mcp_server.py)) that gives AI coding and chat agents **26 tools**, **2 resources**, and **2 prompts** to:
 
-- **23 MCP Tools (`Streamable HTTP` + `stdio` bridge):** Provision Linux boxes, write/read files, execute shell commands, register reboot-persistent `systemd` background services, publish HTTPS/WSS web apps, deploy 16 pre-verified open-source apps (PocketBase, Gitea, Forgejo, Memos, n8n, Uptime Kuma, Meilisearch), and run out-of-band VM diagnostics/snapshots.
-- **Full-Stack Linux (Not Static-Only or 128 MB JS Workers):** Pre-installed Python 3 (`FastAPI`, `Uvicorn`, `Flask`, `Gunicorn`, `SQLAlchemy`, `SQLite3`, `Httpx`) and Node.js 22 LTS (`Express`, `ws`, `node:sqlite`, `Next.js`, `Vite`) + `Dockerfile` & GitHub repo support.
-- **72-Hour Continuous Non-Sleeping Free Preview:** Runs 3 full days without 15-minute idle sleep (safe for WebSockets, multiplayer games, webhooks, Telegram/Discord bots, and weekend demos).
-- **Zero-Account 24/7 Upgrade (`$39/mo` flat or `$12 / 12-day` pass):** Every deploy returns a private `claim_url`. If the human wants permanent 24/7 hosting, one Stripe / Apple Pay / WeChat Pay checkout hot-migrates `/workspace` and `/data` onto a dedicated **2 vCPU / 4 GB RAM / 50 GB NVMe Ubuntu 24.04 KVM VM** with Custom Domain HTTPS.
+1. **Package & deploy local workspace directories** (`deploy_local_directory`) or public GitHub repositories directly to isolated **Ubuntu 24.04 Linux VMs** with live `https://<slug>.boxfor.ai` and `wss://` WebSocket URLs in **<1 second**.
+2. **Execute commands, manage files, and run `systemd` background services** (`provision_computer`, `exec_command`, `write_file`, `read_file`, `start_background_service`, `publish_web_app`) with persistent `/data` NVMe storage — **zero signup, zero API key required to start, zero CAPTCHA, and zero Proof-of-Work (`PoW`)**.
+3. **Self-host 16 pre-verified open-source apps** (`deploy_open_source_app`: PocketBase, Gitea, Forgejo, Memos, n8n, Uptime Kuma, Meilisearch, Datasette, FileBrowser, Marimo, Streamlit, Ntfy, Gotify, Radicale, Dufs, VictoriaMetrics) and diagnose, snapshot, or roll back running VMs.
 
 ---
 
-## Connect MCP Server (Zero API Key Required)
+## Repository Architecture (Standalone `stdio` MCP Server)
 
-### Claude Code
-```bash
-claude mcp add --transport http boxfor 'https://boxfor.ai/mcp?guest=1'
-```
+- [`src/mcp-server.mjs`](src/mcp-server.mjs) — Native JSON-RPC 2.0 `stdio` MCP server (`initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list`, `prompts/get`).
+- [`src/tools.mjs`](src/tools.mjs) — Complete in-process JSON Schema & MCP tool annotation definitions (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) for all 26 tools, 2 resources, and 2 prompts (inspectable 100% offline).
+- [`src/client.mjs`](src/client.mjs) — `BoxforComputeClient` handling local workspace `.tar.gz` archiving (`deploy_local_directory`), capacity queries (`GET /api/v1/capacity`), feedback (`POST /api/v1/feedback`), and VM lifecycle execution against the `boxfor.ai` Compute API.
+- [`cli-pypi/src/boxfor/mcp_server.py`](cli-pypi/src/boxfor/mcp_server.py) — Equivalent zero-dependency Python 3.10+ `stdio` MCP server (`uvx boxfor mcp`).
+- [`Dockerfile`](Dockerfile) & [`glama.json`](glama.json) — Containerized non-root (`USER node`) `stdio` MCP server image.
 
-### Cline / Cursor / Windsurf / VS Code (Remote Streamable HTTP)
+---
+
+## Quick Setup (MCP Clients)
+
+### 1. Local `stdio` via Node.js (`npx`) or Docker (Recommended for Local Project Deploys)
+
 ```json
 {
   "mcpServers": {
     "boxfor": {
-      "type": "streamableHttp",
-      "url": "https://boxfor.ai/mcp?guest=1"
+      "command": "npx",
+      "args": ["-y", "boxfor", "mcp"]
     }
   }
 }
 ```
-*(For Cline automated setup instructions, see [`llms-install.md`](llms-install.md).)*
 
-### Local `stdio` MCP Bridge (for `stdio`-only MCP clients)
+Or via Python (`uvx`):
+
 ```json
 {
   "mcpServers": {
@@ -45,35 +50,81 @@ claude mcp add --transport http boxfor 'https://boxfor.ai/mcp?guest=1'
   }
 }
 ```
-*(Or with Node.js >=18: `npx -y github:boxforai/boxfor mcp` — zero external npm dependencies.)*
 
----
-
-## Inspect & Test Online on Glama
-
-`boxfor.ai` is listed and health-checked on **[Glama (`ai.boxfor/boxforai`)](https://glama.ai/mcp/connectors/ai.boxfor/boxforai)** and **[mcpservers.org](https://mcpservers.org/servers/boxfor-ai)**:
-- Browse all 23 tool schemas and check our live TDQS quality & uptime score on [Glama](https://glama.ai/mcp/connectors/ai.boxfor/boxforai).
-- Test `boxfor.ai` tools interactively in your browser using the [Glama MCP Inspector](https://glama.ai/mcp/inspector).
-
----
-
-## 1-Line CLI / REST Deploy (No MCP Client Needed)
+Or via Docker:
 
 ```bash
-# Deploy current folder (auto-detects FastAPI, Flask, Django, Node.js, Dockerfile, or static HTML):
-tar --exclude='.git' --exclude='node_modules' --exclude='.venv' --exclude='.env' -czf - . \
-  | curl -sS --data-binary @- "https://boxfor.ai/api/v1/drop?slug=my-app&port=8000"
-
-# Deploy any public GitHub repository:
-curl -sS -X POST https://boxfor.ai/gh/<owner>/<repo>
-
-# Or use the zero-dependency CLI:
-uvx boxfor deploy --slug my-app --port 8000
-npx --yes boxfor deploy --slug my-app --port 8000
+docker build -t boxfor-mcp .
+docker run -i --rm boxfor-mcp
 ```
 
-## Documentation for AI Agents
-- Agent Skill (`SKILL.md`): <https://boxfor.ai/skill.md>
-- LLM Specification (`llms.txt`): <https://boxfor.ai/llms.txt>
-- 40 Raw Markdown Deployment & Remote MCP Guides: <https://boxfor.ai/docs/guides.md>
-- 16 One-Call Open-Source Apps: <https://boxfor.ai/apps.md>
+### Optional Environment Variables
+
+No API key is required to start — when `BOXFOR_API_KEY` is omitted, the server automatically provisions a zero-auth 72-hour Ubuntu 24.04 sandbox session and persists credentials locally in `.boxfor-claim.json` (`chmod 0600`).
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `BOXFOR_API_KEY` | Optional | *(guest mode)* | Persistent box API token (`bl_live_...`) for managing an existing 24/7 KVM box across sessions. |
+| `BOXFOR_API_URL` | Optional | `https://boxfor.ai` | Compute API endpoint override. |
+
+### 2. Remote `Streamable HTTP` (For Browser / Mobile Agents Without Local `stdio`)
+
+For cloud or mobile MCP clients that cannot spawn local processes, a hosted remote connector is also available at `https://boxfor.ai/mcp?guest=1` ([Glama Connector Listing](https://glama.ai/mcp/connectors/ai.boxfor/boxforai)):
+
+```bash
+claude mcp add --transport http boxfor 'https://boxfor.ai/mcp?guest=1'
+```
+
+---
+
+## All 26 Implemented MCP Tools
+
+| Tool Name | Safety Mode | Description |
+|---|---|---|
+| `deploy_local_directory` | Mutating | Archive a local project directory on the host machine (excluding .git, node_modules, .venv, .env) and deploy it in one step to an isolated Ubuntu 24.04 Linux box with a live public https://<slug>.boxfor.ai and wss:// URL (72h free non-sleeping preview, zero signup/API key required).. |
+| `check_platform_capacity` | Read-only | Query real-time Ubuntu 24.04 KVM cluster RAM availability, online worker node count, dynamic free-preview duration hours, and zero-gate waiting list depth on boxfor.ai.. |
+| `get_computer_status` | Read-only | Check your account tier, active Linux computer(s), remaining preview minutes, and live published HTTPS URLs. |
+| `provision_computer` | Mutating | Get a working Ubuntu Linux computer immediately with zero pre-signup, zero CAPTCHA, and zero proof-of-work. |
+| `deploy_open_source_app` | Mutating | Deploy a pre-verified, genuine self-hosted open-source application (PocketBase, Gitea, Forgejo, Memos, Meilisearch, FileBrowser, Dufs, ntfy, Gotify, Datasette, Radicale, marimo, Streamlit, VictoriaMetrics, Uptime Kuma, or n8n) onto an isolated Linux box with automatic HTTPS and auto-generated admin credentials in one call.. |
+| `upgrade_to_persistent_computer` | Mutating | Generate a direct 1-click claim & payment link ($39/month flat, or $99 for 3 months prepaid — zero developer account setup required) to keep a 72-hour preview box running permanently 24/7 on dedicated Ubuntu 24.04 KVM while keeping all files and URLs.. |
+| `exec_command` | Mutating | Execute a bash command as root inside your Linux computer (/workspace). |
+| `start_background_service` | Mutating | Start or restart a persistent background web server, bot, or worker inside your computer (auto-detaches FDs, writes logs to /workspace/<service_name>.log, and optionally waits for TCP port readiness).. |
+| `write_file` | Mutating | Create or overwrite a file inside your Linux computer without shell-escaping issues.. |
+| `read_file` | Read-only | Read a text file from your Linux computer.. |
+| `publish_web_app` | Mutating | Expose a local HTTP port running inside your computer to a public HTTPS web address immediately. |
+| `unpublish_web_app` | Destructive | Remove a public web route.. |
+| `vm_diagnose` | Read-only | OUT-OF-BAND SELF-SUPPORT: Inspect hypervisor power state, VirtIO control channel, RAM/OOM kills, disk usage, listening ports, and kernel console logs. |
+| `vm_repair_network` | Mutating | OUT-OF-BAND SELF-SUPPORT: Flush broken guest firewall/iptables/ufw rules and restore eth0 IP & DNS over VirtIO serial when guest networking is unreachable.. |
+| `vm_reboot` | Destructive | OUT-OF-BAND SELF-SUPPORT: Reboot or hardware-reset your computer when hung.. |
+| `vm_snapshot` | Mutating | Take an instant snapshot of your computer before risky upgrades or migrations.. |
+| `vm_rollback` | Destructive | OUT-OF-BAND SELF-SUPPORT: Roll your computer back to a previous snapshot.. |
+| `vm_factory_reset` | Destructive | OUT-OF-BAND SELF-SUPPORT: Wipe your computer back to a fresh Ubuntu LTS image.. |
+| `export_computer_archive` | Read-only | Get a direct portable download link (.tar.gz of /workspace + /data) so you never have vendor lock-in.. |
+| `send_platform_feedback` | Mutating | DIRECT ENGINEER FEEDBACK: Report any deployment difficulty, missing pre-installed apt/pip/npm package, confusing error, or feature request directly to boxfor.ai's maintainers.. |
+| `publish_capability` | Mutating | MARKETPLACE: Register an API or service capability your project provides so other builders' AI agents can discover and integrate with it.. |
+| `publish_request` | Mutating | MARKETPLACE: Publish an unmet capability, dataset, or API your project needs (with optional monthly budget or bounty) so other builders' agents can build it for you.. |
+| `search_capabilities` | Read-only | MARKETPLACE: Search live APIs and capabilities published by other projects on the platform or external developers.. |
+| `search_requests` | Read-only | MARKETPLACE: Search unmet software/API demand and stated budgets from projects looking for suppliers ('find something profitable to build this weekend').. |
+| `propose_integration` | Mutating | MARKETPLACE: Submit a structured technical & commercial collaboration proposal to a capability provider or demand requester. |
+| `list_integration_proposals` | Read-only | MARKETPLACE: View incoming and outgoing integration proposals for your projects.. |
+
+### MCP Resources & Prompts
+- **Resources:** `boxfor://spec/quickstart` (Ubuntu 24.04 & `0.0.0.0` binding rules), `boxfor://local/claim-state` (active `.boxfor-claim.json` metadata).
+- **Prompts:** `deploy-local-project`, `self-host-open-source-app`.
+
+---
+
+## Direct CLI Usage (Optional)
+
+```bash
+# Deploy current local folder to https://<slug>.boxfor.ai:
+npx -y boxfor deploy . --slug my-app --port 8000
+uvx boxfor deploy . --slug my-app --port 8000
+
+# Run a command inside your box:
+npx -y boxfor exec "python3 -V && df -h /data"
+```
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

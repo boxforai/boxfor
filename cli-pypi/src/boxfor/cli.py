@@ -163,45 +163,12 @@ def cmd_destroy(args: argparse.Namespace) -> int:
 
 
 def cmd_mcp(args: argparse.Namespace) -> int:
-    """Zero-dependency stdio-to-Streamable-HTTP MCP bridge (`uvx boxfor mcp` / `python3 -m boxfor.cli mcp`).
-    Preserves `Mcp-Session-Id` across tool calls so zero-auth guest sessions (`?guest=1`) maintain state seamlessly.
-    """
-    endpoint = (getattr(args, "url", None) or DEFAULT_ENDPOINT).rstrip("/")
-    token = getattr(args, "token", None) or os.environ.get("BOXFOR_TOKEN", "")
-    mcp_url = f"{endpoint}/mcp?token={urllib.parse.quote(token)}" if token else f"{endpoint}/mcp?guest=1"
-    session_id: str | None = None
+    """Run the native 26-tool stdio Model Context Protocol server (`uvx boxfor mcp`)."""
+    from boxfor.mcp_server import run_stdio_server
 
-    for raw_line in sys.stdin:
-        line = raw_line.strip()
-        if not line:
-            continue
-        hdrs = {
-            "Content-Type": "application/json",
-            "Accept": "application/json, text/event-stream",
-            "User-Agent": "boxfor-mcp-stdio/1.1 (+https://boxfor.ai)",
-        }
-        if session_id:
-            hdrs["Mcp-Session-Id"] = session_id
-        req = urllib.request.Request(mcp_url, data=line.encode("utf-8"), headers=hdrs, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                sid = resp.headers.get("Mcp-Session-Id") or resp.headers.get("mcp-session-id")
-                if sid:
-                    session_id = sid
-                body = resp.read().decode("utf-8").strip()
-                if body:
-                    sys.stdout.write(body + "\n")
-                    sys.stdout.flush()
-        except Exception as exc:
-            try:
-                msg_id = json.loads(line).get("id")
-            except Exception:
-                msg_id = None
-            if msg_id is not None:
-                err_obj = {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32000, "message": str(exc)}}
-                sys.stdout.write(json.dumps(err_obj) + "\n")
-                sys.stdout.flush()
-    return 0
+    endpoint = (getattr(args, "url", None) or DEFAULT_ENDPOINT).rstrip("/")
+    token = getattr(args, "token", None) or os.environ.get("BOXFOR_API_KEY") or os.environ.get("BOXFOR_TOKEN", "")
+    return run_stdio_server(endpoint=endpoint, api_key=token)
 
 
 def main(argv: list[str] | None = None) -> int:
