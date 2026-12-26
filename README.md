@@ -4,6 +4,8 @@
 [![npm version](https://img.shields.io/npm/v/boxfor?label=npm%20boxfor)](https://www.npmjs.com/package/boxfor)
 [![PyPI version](https://img.shields.io/pypi/v/boxfor?label=PyPI%20boxfor)](https://pypi.org/project/boxfor/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-boxforai-boxfor-46df0d84/badge.svg)](https://www.tensorblock.co/mcp/servers/github-boxforai-boxfor-46df0d84)
+
 
 **`boxfor`** is an open-source, zero-dependency **Model Context Protocol (`MCP`) server** (implemented in both Node.js ES Modules under [`src/`](src/) and Python stdlib under [`cli-pypi/src/boxfor/mcp_server.py`](cli-pypi/src/boxfor/mcp_server.py)) that gives AI coding and chat agents **26 tools**, **2 resources**, and **2 prompts** to:
 
