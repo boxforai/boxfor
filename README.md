@@ -142,6 +142,16 @@ uvx boxfor deploy . --slug my-app --port 8000
 npx -y boxfor exec "python3 -V && df -h /data"
 ```
 
+---
+
+## Starter Templates (`AGENTS.md` + `CLAUDE.md`) & Agent-Hosting Benchmark
+
+Pre-wired zero-signup starter templates and an open reproducible benchmark comparing **11 agent-hosting platforms, localhost dev tunnels, and cloud PaaS providers**:
+
+- **Python 3.12 `FastAPI` + `/data` SQLite WAL Starter:** [`starters/fastapi-sqlite-live/`](starters/fastapi-sqlite-live/) · Standalone template repo: [`boxforai/fastapi-sqlite-live`](https://github.com/boxforai/fastapi-sqlite-live) (`make deploy` / `npm run deploy:live` / `curl -sS -X POST https://boxfor.ai/gh/boxforai/fastapi-sqlite-live`)
+- **Node.js 22 Native `node:sqlite` WAL + Real-Time WebSockets Starter:** [`starters/node-sqlite-live/`](starters/node-sqlite-live/) · Standalone template repo: [`boxforai/node-sqlite-live`](https://github.com/boxforai/node-sqlite-live) (`npm run deploy:live` / `make deploy` / `curl -sS -X POST https://boxfor.ai/gh/boxforai/node-sqlite-live`)
+- **Autonomous 72-Hour Agent Hosting Benchmark (`verify_hosts.py`):** [`benchmarks/agent-hosting-benchmark/`](benchmarks/agent-hosting-benchmark/) · Standalone repo: [`boxforai/agent-hosting-benchmark`](https://github.com/boxforai/agent-hosting-benchmark) — stdlib Python 3 verifier probing `/llms.txt`, `/skill.md`, `/.well-known/mcp.json`, zero-auth Remote MCP, PoW gates, and 72h laptop-off stateful SQLite/WebSocket survival across `boxfor.ai`, `containify.cloud`, `cloudish.ai`, `openpouch.dev`, `buildonv.com`, `beacon.host`, `trycloudflare.com`, `ngrok`, `Fly.io`, `Render`, and `Railway`.
+
 ## License
 
 MIT — see [`LICENSE`](LICENSE).

@@ -1,0 +1,497 @@
+{
+  "benchmark": "agent-hosting-benchmark",
+  "version": "1.0.0",
+  "generated_at_utc": "2026-12-27T17:03:38Z",
+  "elapsed_seconds": 2.15,
+  "scenario": {
+    "agents": [
+      "Claude Code",
+      "OpenAI Codex",
+      "Gemini CLI",
+      "Grok Build"
+    ],
+    "workloads": [
+      "Python 3.12 FastAPI + durable SQLite WAL (/data)",
+      "Node.js 22 native node:sqlite WAL + WebSockets (/data)"
+    ],
+    "constraints": [
+      "Zero human signup, OAuth, email OTP, or credit card before live HTTPS URL",
+      "Zero pre-existing API key in environment",
+      "Laptop turned off continuously for 72 hours",
+      "Durable SQLite filesystem surviving restarts and in-place updates",
+      "Outbound HTTPS permitted from deployed backend"
+    ]
+  },
+  "hosts": [
+    {
+      "id": "boxfor.ai",
+      "name": "boxfor.ai",
+      "url": "https://boxfor.ai",
+      "category": "Agent-Native Linux VM",
+      "passes_all_autonomous_72h_criteria": true,
+      "criteria": {
+        "zero_signup_deploy": true,
+        "zero_api_key_start": true,
+        "pow_or_captcha": "None (0 PoW, 0 CAPTCHA)",
+        "fastapi_sqlite": true,
+        "node22_sqlite_ws": true,
+        "persistent_volume_deploy1": true,
+        "unclaimed_ttl_hours": 72.0,
+        "outbound_internet_unclaimed": true,
+        "laptop_off_72h_verdict": "PASS (72h free VM; no 15m idle sleep on initial deploy; auto-wakes if capacity-paused)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 107.2,
+          "bytes": 3157
+        },
+        "skill_md": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 82.4,
+          "bytes": 3134
+        },
+        "well_known_mcp_json": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 113.3
+        },
+        "remote_mcp_handshake": {
+          "url": "https://boxfor.ai/mcp?guest=1",
+          "http_status": 200,
+          "latency_ms": 114.2,
+          "zero_auth_initialize": true,
+          "auth_required": false,
+          "server_name": "boxfor.ai AI Computer & Marketplace",
+          "server_version": "1.2.1"
+        },
+        "live_capacity": {
+          "tier": "abundant",
+          "granted_free_hours": 72.0,
+          "at_capacity": false
+        }
+      },
+      "notes": "1 HTTP POST (/api/v1/drop) or npx boxfor deploy; pre-baked Ubuntu 24.04 with Python 3.12, FastAPI, Node 22 node:sqlite, ws, and /data NVMe persistence."
+    },
+    {
+      "id": "containify.cloud",
+      "name": "Containify (containify.cloud)",
+      "url": "https://containify.cloud",
+      "category": "Agent-Ready Container Cloud",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": true,
+        "zero_api_key_start": true,
+        "pow_or_captcha": "None (IP rate limit: 3/hr, 10/day)",
+        "fastapi_sqlite": true,
+        "node22_sqlite_ws": true,
+        "persistent_volume_deploy1": true,
+        "unclaimed_ttl_hours": 72.0,
+        "outbound_internet_unclaimed": false,
+        "laptop_off_72h_verdict": "PARTIAL (72h unclaimed container + up to 2x1GB volumes; sleeps after 15m idle by default; outbound internet blocked until human claims)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 316.3,
+          "bytes": 42245
+        },
+        "skill_md": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 266.6,
+          "bytes": 0
+        },
+        "well_known_mcp_json": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 222.2
+        },
+        "remote_mcp_handshake": {
+          "url": "https://api.containify.cloud/mcp",
+          "http_status": 401,
+          "latency_ms": 253.4,
+          "zero_auth_initialize": false,
+          "auth_required": true
+        }
+      },
+      "notes": "containify up builds Docker/Railpack (0.5 vCPU, 512 MB unclaimed). Documented restriction: unclaimed apps cannot open outbound internet connections and serve X-Robots-Tag: noindex + banner CSS until claimed."
+    },
+    {
+      "id": "cloudish.ai",
+      "name": "Cloudish (cloudish.ai)",
+      "url": "https://cloudish.ai",
+      "category": "Agent-Native Metered Container Cloud",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": true,
+        "zero_api_key_start": true,
+        "pow_or_captcha": "None (self-minted API key via POST /api/v1/keys)",
+        "fastapi_sqlite": true,
+        "node22_sqlite_ws": true,
+        "persistent_volume_deploy1": true,
+        "unclaimed_ttl_hours": 9.3,
+        "outbound_internet_unclaimed": true,
+        "laptop_off_72h_verdict": "CONDITIONAL (~$0.10 starter credit subject to availability = ~9.3h continuous at $0.0107/hr shared tier, or >72h only if mostly idle-sleeping after 15m default; stops with HTTP 402 at $0)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 273.7,
+          "bytes": 6372
+        },
+        "skill_md": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 351.9,
+          "bytes": 28354
+        },
+        "well_known_mcp_json": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 257.8
+        },
+        "live_pricing_endpoint": {
+          "reachable": true,
+          "credit_usd": 1
+        }
+      },
+      "notes": "Requires Dockerfile in tar.gz context (server-side build billed against credit balance). Optional persistent volume per app is free while credits remain > 0."
+    },
+    {
+      "id": "openpouch.dev",
+      "name": "OpenPouch (openpouch.dev)",
+      "url": "https://openpouch.dev",
+      "category": "Agent Preview Host (Static & Node.js)",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": true,
+        "zero_api_key_start": true,
+        "pow_or_captcha": "None (capacity-lane gated via openpouch.sh/api/availability)",
+        "fastapi_sqlite": false,
+        "node22_sqlite_ws": "Partial (Node.js + WebSockets supported; exact-address revisions require owning account)",
+        "persistent_volume_deploy1": false,
+        "unclaimed_ttl_hours": 72.0,
+        "outbound_internet_unclaimed": true,
+        "laptop_off_72h_verdict": "FAIL for Python/FastAPI; PARTIAL for Node.js (public previews for static sites & supported Node.js apps; updating an exact URL requires an owning account)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 141.2,
+          "bytes": 11265
+        },
+        "skill_md": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 130.6,
+          "bytes": 0
+        },
+        "well_known_mcp_json": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 164.0
+        },
+        "live_availability": {
+          "anonymous": true,
+          "static": "open",
+          "dynamic": "full"
+        }
+      },
+      "notes": "Designed for public static & Node.js previews rather than arbitrary Python/FastAPI Linux servers or durable anonymous SQLite updates."
+    },
+    {
+      "id": "buildonv.com",
+      "name": "V (buildonv.com)",
+      "url": "https://buildonv.com",
+      "category": "Agent-Native Docker & Static Host",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": true,
+        "zero_api_key_start": true,
+        "pow_or_captcha": "SHA-256 Proof-of-Work (20+ zero bits, +2 bits/deploy/hr) when no email supplied",
+        "fastapi_sqlite": true,
+        "node22_sqlite_ws": true,
+        "persistent_volume_deploy1": false,
+        "unclaimed_ttl_hours": 1.0,
+        "outbound_internet_unclaimed": true,
+        "laptop_off_72h_verdict": "FAIL (deleted after 60 minutes unless human claims; opening claim link extends once to 24h)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 452.9,
+          "bytes": 24962
+        },
+        "skill_md": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 446.6,
+          "bytes": 20983
+        },
+        "well_known_mcp_json": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 342.0
+        },
+        "remote_mcp_handshake": {
+          "url": "https://buildonv.com/mcp",
+          "http_status": 200,
+          "latency_ms": 348.1,
+          "zero_auth_initialize": true,
+          "auth_required": false,
+          "server_name": "v",
+          "server_version": "0.1.0"
+        },
+        "live_pow_challenge": {
+          "algorithm": "sha256",
+          "difficulty_zero_bits": 20
+        }
+      },
+      "notes": "Supports Dockerfile tar.gz (POST /v1/deploy) and zero-auth MCP guest_deploy (<=2 MB), but unclaimed apps expire in 60 minutes."
+    },
+    {
+      "id": "beacon.host",
+      "name": "beacon.host",
+      "url": "https://beacon.host",
+      "category": "Agent Static Drop & Edge Workers",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": "Static only (Workers/D1 require email OTP)",
+        "zero_api_key_start": "Static only",
+        "pow_or_captcha": "None for 24h static; Email OTP required for Workers + D1 SQL",
+        "fastapi_sqlite": false,
+        "node22_sqlite_ws": false,
+        "persistent_volume_deploy1": false,
+        "unclaimed_ttl_hours": 24.0,
+        "outbound_internet_unclaimed": true,
+        "laptop_off_72h_verdict": "FAIL (anonymous drops are static-only and expire in 24h; Cloudflare Workers + D1 SQLite require email OTP account, no Python/Node 22 Linux runtime)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 400.4,
+          "bytes": 10735
+        },
+        "skill_md": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 381.1,
+          "bytes": 7874
+        },
+        "well_known_mcp_json": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 270.8
+        },
+        "remote_mcp_handshake": {
+          "url": "https://beacon.host/mcp",
+          "http_status": 200,
+          "latency_ms": 272.8,
+          "zero_auth_initialize": true,
+          "auth_required": false,
+          "server_name": "beacon.host",
+          "server_version": "1.0.0"
+        }
+      },
+      "notes": "Great for 1-call static HTML reports/dashboards (24h anonymous, permanent with email OTP) and JS/TS/Hono Cloudflare Workers with D1."
+    },
+    {
+      "id": "trycloudflare.com",
+      "name": "Cloudflare Quick Tunnel (trycloudflare.com)",
+      "url": "https://developers.cloudflare.com",
+      "category": "Localhost Dev Tunnel",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": true,
+        "zero_api_key_start": true,
+        "pow_or_captcha": "None",
+        "fastapi_sqlite": "Local machine only",
+        "node22_sqlite_ws": "Local machine only",
+        "persistent_volume_deploy1": "Local disk only",
+        "unclaimed_ttl_hours": 0.0,
+        "outbound_internet_unclaimed": true,
+        "laptop_off_72h_verdict": "FAIL (0h \u2014 process runs on local laptop; URL dies immediately on lid close, sleep, reboot, or Wi-Fi drop; 200 inflight request cap)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 96.1,
+          "bytes": 17051
+        },
+        "skill_md": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 105.1,
+          "bytes": 0
+        },
+        "well_known_mcp_json": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 93.7
+        }
+      },
+      "notes": "cloudflared tunnel --url http://localhost:8000 exposes localhost with zero account, but provides no cloud compute when laptop turns off."
+    },
+    {
+      "id": "ngrok",
+      "name": "ngrok Free Tunnel",
+      "url": "https://ngrok.com",
+      "category": "Localhost Dev Tunnel",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": false,
+        "zero_api_key_start": false,
+        "pow_or_captcha": "Human signup + NGROK_AUTHTOKEN + browser interstitial warning page",
+        "fastapi_sqlite": "Local machine only",
+        "node22_sqlite_ws": "Local machine only",
+        "persistent_volume_deploy1": "Local disk only",
+        "unclaimed_ttl_hours": 0.0,
+        "outbound_internet_unclaimed": true,
+        "laptop_off_72h_verdict": "FAIL (0h \u2014 requires NGROK_AUTHTOKEN from human account AND dies immediately when laptop turns off)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 473.9,
+          "bytes": 33060
+        },
+        "skill_md": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 221.1,
+          "bytes": 0
+        },
+        "well_known_mcp_json": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 194.7
+        }
+      },
+      "notes": "Free tier requires pre-configured authtoken and serves an HTML abuse-warning interstitial to human browser visitors."
+    },
+    {
+      "id": "fly.io",
+      "name": "Fly.io",
+      "url": "https://fly.io",
+      "category": "Traditional Cloud PaaS / MicroVMs",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": false,
+        "zero_api_key_start": false,
+        "pow_or_captcha": "Human signup + credit card / billing required for FLY_API_TOKEN",
+        "fastapi_sqlite": true,
+        "node22_sqlite_ws": true,
+        "persistent_volume_deploy1": "Requires authenticated fly volumes / fly.toml mounts",
+        "unclaimed_ttl_hours": 0.0,
+        "outbound_internet_unclaimed": "N/A (requires signup)",
+        "laptop_off_72h_verdict": "FAIL zero-signup constraint (cannot deploy without human account + payment method; runs 24/7 once human-authenticated)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 109.4,
+          "bytes": 7671
+        },
+        "skill_md": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 103.4,
+          "bytes": 0
+        },
+        "well_known_mcp_json": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 96.5
+        }
+      },
+      "notes": "Excellent production Firecracker Machines + NVMe Fly Volumes once a human creates an account, attaches billing, and mints FLY_API_TOKEN."
+    },
+    {
+      "id": "render.com",
+      "name": "Render",
+      "url": "https://render.com",
+      "category": "Traditional Cloud PaaS",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": false,
+        "zero_api_key_start": false,
+        "pow_or_captcha": "Human signup + OAuth / RENDER_API_KEY required",
+        "fastapi_sqlite": "Ephemeral disk on Free tier (SQLite wiped on redeploy/restart)",
+        "node22_sqlite_ws": "Ephemeral disk on Free tier + 15m idle spin-down",
+        "persistent_volume_deploy1": false,
+        "unclaimed_ttl_hours": 0.0,
+        "outbound_internet_unclaimed": "N/A (requires signup)",
+        "laptop_off_72h_verdict": "FAIL zero-signup & SQLite persistence on Free (requires human signup; Free Web Services spin down after 15m idle and forbid Persistent Disks without paid plan)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 387.0,
+          "bytes": 35940
+        },
+        "skill_md": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 215.8,
+          "bytes": 0
+        },
+        "well_known_mcp_json": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 160.4
+        }
+      },
+      "notes": "Persistent Disks for SQLite require upgrading to a paid Starter+ instance with a human credit card on file."
+    },
+    {
+      "id": "railway.com",
+      "name": "Railway",
+      "url": "https://railway.com",
+      "category": "Traditional Cloud PaaS",
+      "passes_all_autonomous_72h_criteria": false,
+      "criteria": {
+        "zero_signup_deploy": false,
+        "zero_api_key_start": false,
+        "pow_or_captcha": "Human signup + browser login / RAILWAY_TOKEN required",
+        "fastapi_sqlite": true,
+        "node22_sqlite_ws": true,
+        "persistent_volume_deploy1": "Requires authenticated project + volume attachment",
+        "unclaimed_ttl_hours": 0.0,
+        "outbound_internet_unclaimed": "N/A (requires signup)",
+        "laptop_off_72h_verdict": "FAIL zero-signup constraint (requires human browser signup for $5 Trial credit / RAILWAY_TOKEN; runs 24/7 while credits/plan active)"
+      },
+      "live_probes": {
+        "llms_txt": {
+          "present": true,
+          "http_status": 200,
+          "latency_ms": 69.0,
+          "bytes": 9652
+        },
+        "skill_md": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 172.9,
+          "bytes": 0
+        },
+        "well_known_mcp_json": {
+          "present": false,
+          "http_status": 404,
+          "latency_ms": 81.3
+        }
+      },
+      "notes": "Strong developer UX with Docker/Railpack + volumes once a human completes account verification and token setup."
+    }
+  ]
+}

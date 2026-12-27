@@ -1,0 +1,17 @@
+{
+  "name": "node-sqlite-live-starter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Node.js 22 native node:sqlite WAL + real-time WebSockets starter pre-wired for Claude Code, Codex, Gemini CLI, and Grok Build.",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --no-warnings server.mjs",
+    "dev": "node --no-warnings --watch server.mjs",
+    "test": "node --no-warnings --test test.mjs",
+    "deploy:live": "npx --yes boxfor deploy . --port 3000 --cmd \"node --no-warnings server.mjs\" --health-path /health",
+    "deploy:update": "npx --yes boxfor deploy . --update --port 3000 --cmd \"node --no-warnings server.mjs\" --health-path /health"
+  }
+}

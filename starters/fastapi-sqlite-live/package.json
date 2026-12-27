@@ -1,0 +1,11 @@
+{
+  "name": "fastapi-sqlite-live-starter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-signup FastAPI + SQLite WAL live starter pre-wired for Claude Code, Codex, Gemini CLI, and Grok Build.",
+  "scripts": {
+    "deploy:live": "npx --yes boxfor deploy . --port 8000 --cmd \"uvicorn main:app --host 0.0.0.0 --port 8000\" --health-path /health",
+    "deploy:update": "npx --yes boxfor deploy . --update --port 8000 --cmd \"uvicorn main:app --host 0.0.0.0 --port 8000\" --health-path /health",
+    "test": "python3 -m unittest -v test_app.py"
+  }
+}
