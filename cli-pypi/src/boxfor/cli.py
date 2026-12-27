@@ -29,7 +29,7 @@ def _pack_directory_tar_gz(root: Path) -> bytes:
             dirnames[:] = [d for d in dirnames if d not in EXCLUDE_NAMES]
             rel_dir = Path(dirpath).relative_to(root)
             for fname in filenames:
-                if fname in EXCLUDE_NAMES or fname == ".env" or fname.startswith(".env."):
+                if fname in EXCLUDE_NAMES or fname == ".env" or fname.startswith(".env.") or fname.startswith(".boxfor"):
                     continue
                 fpath = Path(dirpath) / fname
                 if fpath.is_symlink():
@@ -77,25 +77,59 @@ def _http_json(url: str, method: str = "POST", body: bytes | None = None, header
 def cmd_deploy(args: argparse.Namespace) -> int:
     endpoint = (getattr(args, "url", None) or DEFAULT_ENDPOINT).rstrip("/")
     claim_path = Path(args.claim_file)
+    fallback_deploy_path = Path(".boxfor-deploy.json")
+    if claim_path.exists():
+        saved = _load_claim(claim_path)
+    elif args.claim_file == CLAIM_FILE_DEFAULT and fallback_deploy_path.exists():
+        saved = _load_claim(fallback_deploy_path)
+    else:
+        saved = {}
     token = args.token or os.environ.get("BOXFOR_TOKEN", "")
-    if not token and args.update and claim_path.exists():
-        token = _load_claim(claim_path).get("api_key", "")
+    target_box_id = getattr(args, "box_id", None) or ""
+    target_slug = args.slug or ""
+    if args.update:
+        if not token and saved.get("api_key"):
+            token = saved["api_key"]
+        if not target_box_id and saved.get("box_id"):
+            target_box_id = saved["box_id"]
+        if not target_slug and saved.get("slug"):
+            target_slug = saved["slug"]
+        if not token or (not target_box_id and not target_slug):
+            sys.stderr.write(
+                "Error: --update requires saved .boxfor-claim.json (or explicit --token and --box-id/--slug). "
+                "Omit --update or pass --new-box for a fresh deployment.\n"
+            )
+            return 1
 
-    headers: dict[str, str] = {}
+    headers: dict[str, str] = {
+        "X-Boxfor-Source": getattr(args, "source", None) or "boxfor-pypi",
+    }
+    if getattr(args, "revision_id", None):
+        headers["X-Boxfor-Revision"] = str(args.revision_id)
+    if getattr(args, "project_id", None):
+        headers["X-Boxfor-Project"] = str(args.project_id)
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
     if args.github:
         headers["Content-Type"] = "application/json"
-        payload = {"github_url": args.github}
-        if args.slug:
-            payload["slug"] = args.slug
+        payload: dict[str, object] = {"github_url": args.github}
+        if target_slug:
+            payload["slug"] = target_slug
+        if target_box_id:
+            payload["box_id"] = target_box_id
+        if getattr(args, "new_box", False):
+            payload["new_box"] = True
         if args.port:
             payload["port"] = args.port
         if args.cmd:
             payload["cmd"] = args.cmd
         if args.setup:
             payload["setup"] = args.setup
+        if getattr(args, "health_path", None):
+            payload["health_path"] = args.health_path
+        if getattr(args, "compact", False):
+            payload["compact"] = True
         res = _http_json(f"{endpoint}/api/v1/drop", body=json.dumps(payload).encode("utf-8"), headers=headers)
     else:
         target_dir = Path(args.dir).resolve()
@@ -103,14 +137,22 @@ def cmd_deploy(args: argparse.Namespace) -> int:
             raise SystemExit(f"Directory not found: {target_dir}")
         archive = _pack_directory_tar_gz(target_dir)
         qs: dict[str, str] = {}
-        if args.slug:
-            qs["slug"] = args.slug
+        if target_slug:
+            qs["slug"] = target_slug
+        if target_box_id:
+            qs["box_id"] = target_box_id
+        if getattr(args, "new_box", False):
+            qs["new_box"] = "1"
         if args.port:
             qs["port"] = str(args.port)
         if args.cmd:
             qs["cmd"] = args.cmd
         if args.setup:
             qs["setup"] = args.setup
+        if getattr(args, "health_path", None):
+            qs["health_path"] = str(args.health_path)
+        if getattr(args, "compact", False):
+            qs["compact"] = "1"
         url = f"{endpoint}/api/v1/drop" + (f"?{urllib.parse.urlencode(qs)}" if qs else "")
         headers["Content-Type"] = "application/gzip"
         res = _http_json(url, body=archive, headers=headers)
@@ -121,13 +163,30 @@ def cmd_deploy(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(res, indent=2))
     else:
-        print(f"Live URL (72h free, non-sleeping): {res.get('app_url')}")
-        print(f"Port responding:                   {res.get('port_responding')} (stack: {res.get('detected_stack')})")
-        if res.get("claim_url"):
-            print(f"Keep running 24/7 ($39/mo flat):   {res.get('claim_url')}")
-        if not args.no_save_claim:
+        state = res.get("deployment_state") or ("live" if res.get("port_responding") else "needs_repair")
+        if res.get("persistent"):
+            exp_txt = "24/7 persistent"
+        elif res.get("expiresAt"):
+            hrs = res.get("remaining_hours") if res.get("remaining_hours") is not None else res.get("free_hours_remaining")
+            exp_txt = f"{res.get('expiresAt')} ({hrs if hrs is not None else '?'}h remaining)"
+        else:
+            exp_txt = "queued / pending"
+        stage_sfx = f" (failed_stage: {res.get('failed_stage')})" if res.get("failed_stage") else ""
+        print(f"Deployment state:                  {state}{stage_sfx}")
+        print(f"URL:                               {res.get('app_url') or res.get('url') or '(pending)'}")
+        print(f"Box ID:                            {res.get('box_id') or res.get('instance_id') or '(queued)'}")
+        print(f"Port responding:                   {bool(res.get('port_responding'))} (stack: {res.get('detected_stack') or 'unknown'})")
+        print(f"Lifetime:                          {exp_txt}")
+        queue_poll = res.get("agent_waitlist_status_url") or res.get("waitlist_status_url") or res.get("waitlist_url")
+        if state == "needs_repair" and res.get("repair_instruction"):
+            print(f"Next action (repair required):     {res.get('repair_instruction')}")
+        elif state in ("queued_waitlist", "queued_for_capacity") and queue_poll:
+            print(f"Next action (capacity queue):      {queue_poll}")
+        elif res.get("public_keep_url"):
+            print(f"Extend / keep online ($2+):        {res.get('public_keep_url')}")
+        if not args.no_save_claim and res.get("api_key"):
             print(f"Private credentials saved (0600):  {claim_path} (do NOT commit to public git)")
-    return 0
+    return 2 if res.get("ok") is False else 0
 
 
 def cmd_exec(args: argparse.Namespace) -> int:
@@ -184,6 +243,13 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--setup", help="Optional build/install command before start")
     d.add_argument("--github", help="Deploy a public GitHub repo URL or owner/repo instead of a local folder")
     d.add_argument("--update", action="store_true", help="Update existing box in-place using saved .boxfor-claim.json")
+    d.add_argument("--box-id", help="Explicit target box_id for updates")
+    d.add_argument("--new-box", action="store_true", help="Force provisioning a separate fresh box")
+    d.add_argument("--health-path", help="Custom HTTP path to probe for readiness (default: /)")
+    d.add_argument("--revision-id", help="Optional caller revision identifier")
+    d.add_argument("--project-id", help="Optional caller project identifier")
+    d.add_argument("--source", help="Optional client source tag")
+    d.add_argument("--compact", action="store_true", help="Request compact ~500B API response")
     d.add_argument("--token", help="Explicit Bearer api_key")
     d.add_argument("--claim-file", default=CLAIM_FILE_DEFAULT, help="Private 0600 file for claim_url & api_key")
     d.add_argument("--no-save-claim", action="store_true", help="Do not write .boxfor-claim.json")

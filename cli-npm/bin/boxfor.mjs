@@ -18,7 +18,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const k = a.slice(2);
-      if (["json", "update", "no-save-claim", "help"].includes(k)) {
+      if (["json", "update", "no-save-claim", "new-box", "compact", "help"].includes(k)) {
         out[k] = true;
       } else {
         out[k] = argv[++i];
@@ -56,10 +56,12 @@ async function main() {
 
   const endpoint = (args.url || args.endpoint || ENDPOINT).replace(/\/+$/, "");
   const claimFile = args["claim-file"] || CLAIM_FILE_DEFAULT;
+  const fallbackDeployFile = ".boxfor-deploy.json";
   let token = args.token || process.env.BOXFOR_TOKEN || "";
   let saved = {};
-  if (fs.existsSync(claimFile)) {
-    try { saved = JSON.parse(fs.readFileSync(claimFile, "utf8")); } catch {}
+  const loadPath = fs.existsSync(claimFile) ? claimFile : (!args["claim-file"] && fs.existsSync(fallbackDeployFile) ? fallbackDeployFile : "");
+  if (loadPath) {
+    try { saved = JSON.parse(fs.readFileSync(loadPath, "utf8")); } catch {}
   }
 
   if (sub === "mcp") {
@@ -98,8 +100,23 @@ async function main() {
   }
 
   const dirArg = sub === "deploy" ? (args._[1] || ".") : sub;
-  if (!token && args.update && saved.api_key) token = saved.api_key;
-  const headers = { "User-Agent": "boxfor-npm/1.0 (+https://boxfor.ai)" };
+  let targetBoxId = args["box-id"] || "";
+  let targetSlug = args.slug || "";
+  if (args.update) {
+    if (!token && saved.api_key) token = saved.api_key;
+    if (!targetBoxId && saved.box_id) targetBoxId = saved.box_id;
+    if (!targetSlug && saved.slug) targetSlug = saved.slug;
+    if (!token || (!targetBoxId && !targetSlug)) {
+      console.error("Error: --update requires saved .boxfor-claim.json (or explicit --token and --box-id/--slug). Omit --update or pass --new-box for a fresh deployment.");
+      process.exit(1);
+    }
+  }
+  const headers = {
+    "User-Agent": "boxfor-npm/1.2 (+https://boxfor.ai)",
+    "X-Boxfor-Source": args.source || "boxfor-npm",
+  };
+  if (args["revision-id"]) headers["X-Boxfor-Revision"] = String(args["revision-id"]);
+  if (args["project-id"]) headers["X-Boxfor-Project"] = String(args["project-id"]);
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let resp;
@@ -108,19 +125,33 @@ async function main() {
     resp = await fetch(`${endpoint}/api/v1/drop`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ github_url: args.github, slug: args.slug, port: args.port ? Number(args.port) : undefined, cmd: args.cmd, setup: args.setup }),
+      body: JSON.stringify({
+        github_url: args.github,
+        slug: targetSlug || undefined,
+        box_id: targetBoxId || undefined,
+        new_box: args["new-box"] ? true : undefined,
+        port: args.port ? Number(args.port) : undefined,
+        cmd: args.cmd,
+        setup: args.setup,
+        health_path: args["health-path"] || undefined,
+        compact: args.compact ? true : undefined,
+      }),
     });
   } else {
     const absDir = path.resolve(dirArg);
     const tarBuf = execFileSync("tar", [
       "--exclude=.git", "--exclude=node_modules", "--exclude=.venv", "--exclude=__pycache__",
-      "--exclude=.env", "--exclude=.boxfor-claim.json", "-czf", "-", "-C", absDir, ".",
+      "--exclude=.env", "--exclude=.boxfor*", "-czf", "-", "-C", absDir, ".",
     ], { maxBuffer: 25 * 1024 * 1024 });
     const qs = new URLSearchParams();
-    if (args.slug) qs.set("slug", args.slug);
+    if (targetSlug) qs.set("slug", targetSlug);
+    if (targetBoxId) qs.set("box_id", targetBoxId);
+    if (args["new-box"]) qs.set("new_box", "1");
     if (args.port) qs.set("port", String(args.port));
     if (args.cmd) qs.set("cmd", args.cmd);
     if (args.setup) qs.set("setup", args.setup);
+    if (args["health-path"]) qs.set("health_path", args["health-path"]);
+    if (args.compact) qs.set("compact", "1");
     const url = `${endpoint}/api/v1/drop` + (qs.toString() ? `?${qs.toString()}` : "");
     headers["Content-Type"] = "application/gzip";
     resp = await fetch(url, { method: "POST", headers, body: tarBuf });
@@ -137,10 +168,31 @@ async function main() {
   if (args.json) {
     console.log(JSON.stringify(data, null, 2));
   } else {
-    console.log(`Live URL (72h free, non-sleeping): ${data.app_url}`);
-    console.log(`Port responding:                   ${data.port_responding} (stack: ${data.detected_stack})`);
-    if (data.claim_url) console.log(`Keep running 24/7 ($39/mo flat):   ${data.claim_url}`);
-    if (!args["no-save-claim"]) console.log(`Private credentials saved (0600):  ${claimFile} (do NOT commit to public git)`);
+    const state = data.deployment_state || (data.port_responding ? "live" : "needs_repair");
+    const expTxt = data.persistent
+      ? "24/7 persistent"
+      : data.expiresAt
+        ? `${data.expiresAt} (${data.remaining_hours ?? data.free_hours_remaining ?? "?"}h remaining)`
+        : "queued / pending";
+    console.log(`Deployment state:                  ${state}${data.failed_stage ? ` (failed_stage: ${data.failed_stage})` : ""}`);
+    console.log(`URL:                               ${data.app_url || data.url || "(pending)"}`);
+    console.log(`Box ID:                            ${data.box_id || data.instance_id || "(queued)"}`);
+    console.log(`Port responding:                   ${Boolean(data.port_responding)} (stack: ${data.detected_stack || "unknown"})`);
+    console.log(`Lifetime:                          ${expTxt}`);
+    const queuePollUrl = data.agent_waitlist_status_url || data.waitlist_status_url || data.waitlist_url;
+    if (state === "needs_repair" && data.repair_instruction) {
+      console.error(`Next action (repair required):     ${data.repair_instruction}`);
+    } else if ((state === "queued_waitlist" || state === "queued_for_capacity") && queuePollUrl) {
+      console.log(`Next action (capacity queue):      ${queuePollUrl}`);
+    } else if (data.public_keep_url) {
+      console.log(`Extend / keep online ($2+):        ${data.public_keep_url}`);
+    }
+    if (!args["no-save-claim"] && data.api_key) {
+      console.log(`Private credentials saved (0600):  ${claimFile} (do NOT commit to public git)`);
+    }
+  }
+  if (data.ok === false) {
+    process.exit(2);
   }
 }
 
