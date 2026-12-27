@@ -67,13 +67,30 @@ No API key is required to start — when `BOXFOR_API_KEY` is omitted, the server
 | `BOXFOR_API_KEY` | Optional | *(guest mode)* | Persistent box API token (`bl_live_...`) for managing an existing 24/7 KVM box across sessions. |
 | `BOXFOR_API_URL` | Optional | `https://boxfor.ai` | Compute API endpoint override. |
 
-### 2. Remote `Streamable HTTP` (For Browser / Mobile Agents Without Local `stdio`)
+### 2. Remote `Streamable HTTP` & Official Agent Plugins (Grok Build / Claude Code)
 
-For cloud or mobile MCP clients that cannot spawn local processes, a hosted remote connector is also available at `https://boxfor.ai/mcp?guest=1` ([Glama Connector Listing](https://glama.ai/mcp/connectors/ai.boxfor/boxforai)):
+For cloud or coding agents that consume official plugins (`.grok-plugin/plugin.json`, `.claude-plugin/plugin.json`) or remote MCP connectors without spawning local processes, this repository configures the hosted remote connector at `https://boxfor.ai/mcp?guest=1` ([`.mcp.json`](.mcp.json)) alongside the [`boxfor-deploy`](skills/boxfor-deploy/SKILL.md) skill:
 
 ```bash
 claude mcp add --transport http boxfor 'https://boxfor.ai/mcp?guest=1'
 ```
+
+---
+
+## Security, Network Endpoints & Credentials
+
+- **Bundled plugin components:**
+  - `.grok-plugin/plugin.json` & `.claude-plugin/plugin.json` — Official plugin manifests (`MIT` license).
+  - `.mcp.json` — Hosted Streamable-HTTP Remote MCP server (`https://boxfor.ai/mcp?guest=1`).
+  - `skills/boxfor-deploy/SKILL.md` — Deployment & update workflow documentation (`POST https://boxfor.ai/api/v1/drop`).
+- **Network endpoints called:**
+  - `https://boxfor.ai/mcp?guest=1` — Official `boxfor.ai` Streamable-HTTP MCP server (`?token=<api_key>` or `Authorization: Bearer <api_key>` when reconnecting to an existing box).
+  - `https://boxfor.ai/api/v1/*` and `https://boxfor.ai/gh/*` — Official `boxfor.ai` Compute & Drop HTTPS REST API (`POST /api/v1/drop`, `GET /api/v1/capacity`, `POST /api/v1/feedback`, and VM lifecycle routes).
+  - Zero third-party telemetry, analytics, `postinstall` hooks, `curl | bash` scripts, or remote binary downloads.
+- **Credentials & secret hygiene:**
+  - Initial guest preview boxes require **zero signup, OAuth login, or API key**.
+  - Per-box claim credentials returned on creation (`box_id`, `api_key`, `claim_url`) are persisted locally in `.boxfor-claim.json` with `0600` (`umask 077`) permissions (gitignored; optional `BOXFOR_API_KEY` env var override).
+  - Workspace archiving (`deploy_local_directory` and `tar` snippets) excludes `.git`, `node_modules`, `.venv`, `.env*`, and `.boxfor*` by default so local secrets are never uploaded.
 
 ---
 

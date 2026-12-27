@@ -1,0 +1,20 @@
+{
+  "name": "boxfor",
+  "version": "1.2.3",
+  "description": "Official boxfor.ai plugin for Grok Build (Remote MCP Server + Deployment Skill). Provision isolated Ubuntu 24.04 Linux VMs and deploy Python, Node.js 22, SQLite, Docker, or GitHub apps to live public HTTPS/WSS URLs with zero signup, zero CAPTCHA, and zero PoW.",
+  "author": {
+    "name": "boxfor.ai",
+    "email": "ops@boxfor.ai",
+    "url": "https://boxfor.ai"
+  },
+  "homepage": "https://boxfor.ai",
+  "repository": "https://github.com/boxforai/boxfor",
+  "license": "MIT",
+  "keywords": [
+    "boxfor",
+    "boxfor.ai",
+    "boxfor mcp",
+    "boxfor deploy"
+  ],
+  "logo": "assets/logo-400.png"
+}

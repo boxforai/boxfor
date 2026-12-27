@@ -9,7 +9,7 @@
       "name": "boxfor",
       "source": "./",
       "description": "Instant zero-signup Ubuntu 24.04 Linux VMs, persistent /data SQLite, and public HTTPS/WSS deployment via Remote MCP & Agent Skill.",
-      "version": "1.2.2"
+      "version": "1.2.3"
     }
   ]
 }
