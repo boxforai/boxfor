@@ -1,3 +1,14 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://boxfor.ai/brand/logo-dark.svg">
+    <img alt="boxfor.ai" src="https://boxfor.ai/brand/logo.svg" height="56">
+  </picture>
+</p>
+<p align="center">
+  <a href="https://boxfor.ai"><img alt="Deploy on boxfor.ai · 0 signup" src="https://boxfor.ai/brand/badge-deploy.svg"></a>
+  <a href="https://boxfor.ai/pricing"><img alt="Hosted on boxfor.ai" src="https://boxfor.ai/brand/badge-hosted.svg"></a>
+</p>
+
 # boxfor — Open-Source MCP Server for Isolated Ubuntu 24.04 Linux VMs & Instant HTTPS Hosting
 
 [![boxfor MCP server](https://glama.ai/mcp/servers/boxforai/boxfor/badges/score.svg)](https://glama.ai/mcp/servers/boxforai/boxfor)
