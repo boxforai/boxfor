@@ -4,31 +4,51 @@ build-backend = "hatchling.build"
 
 [project]
 name = "boxfor"
-version = "1.2.1"
-description = "Zero-signup Ubuntu Linux & public HTTPS MCP server and CLI deployer for AI agents (FastAPI, Flask, Node.js 22, SQLite, WebSockets, Docker). Free 72h continuous Linux box; claimable 24/7 KVM."
+version = "1.3.2"
+description = "Free always-on Python (FastAPI, Flask), Node.js (Express) & persistent SQLite hosting without credit card or signup (no 15m idle sleep). 72-hour Ubuntu 24.04 HTTPS/WSS VM alternative to Render free tier, PythonAnywhere, Cloudflare wrangler --temporary, ngrok & trycloudflare tunnels (laptop closed) + 26-tool MCP server."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 keywords = [
   "deploy",
+  "expose",
   "no-signup",
+  "without-credit-card",
+  "no-credit-card",
+  "always-on",
+  "no-sleep",
+  "free-python-hosting",
+  "temporary-deploy",
   "anonymous-deploy",
+  "anonymous-preview",
+  "claim-url",
   "fastapi",
   "flask",
   "sqlite",
+  "nodejs",
+  "express",
+  "webhook",
+  "render-alternative",
+  "pythonanywhere-alternative",
+  "trycloudflare-alternative",
+  "ngrok-alternative",
+  "cloudflared-alternative",
+  "laptop-closed",
+  "ubuntu-vm",
   "ai-agent",
   "mcp",
-  "claimable-url",
   "hosting",
-  "linux-sandbox",
 ]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
+  "Framework :: FastAPI",
+  "Framework :: Flask",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+  "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
   "Topic :: System :: Systems Administration",
 ]
 dependencies = []
@@ -39,6 +59,7 @@ Documentation = "https://boxfor.ai/skill.md"
 "LLM Specification" = "https://boxfor.ai/llms.txt"
 "Framework Guides" = "https://boxfor.ai/docs/guides.md"
 "Remote MCP Server" = "https://boxfor.ai/.well-known/mcp.json"
+Repository = "https://github.com/boxforai/boxfor"
 
 [project.scripts]
 boxfor = "boxfor.cli:main"

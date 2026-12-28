@@ -9,14 +9,14 @@
   <a href="https://boxfor.ai/pricing"><img alt="Hosted on boxfor.ai" src="https://boxfor.ai/brand/badge-hosted.svg"></a>
 </p>
 
-# boxfor — Open-Source MCP Server for Isolated Ubuntu 24.04 Linux VMs & Instant HTTPS Hosting
+# boxfor — Free Always-On Python (FastAPI), Node.js & SQLite Hosting Without Credit Card + 26-Tool Ubuntu 24.04 MCP Server
 
 [![boxfor MCP server](https://glama.ai/mcp/servers/boxforai/boxfor/badges/score.svg)](https://glama.ai/mcp/servers/boxforai/boxfor)
 [![npm version](https://img.shields.io/npm/v/boxfor?label=npm%20boxfor)](https://www.npmjs.com/package/boxfor)
 [![PyPI version](https://img.shields.io/pypi/v/boxfor?label=PyPI%20boxfor)](https://pypi.org/project/boxfor/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**`boxfor`** is an open-source, zero-dependency **Model Context Protocol (`MCP`) server** (implemented in both Node.js ES Modules under [`src/`](src/) and Python stdlib under [`cli-pypi/src/boxfor/mcp_server.py`](cli-pypi/src/boxfor/mcp_server.py)) that gives AI coding and chat agents **26 tools**, **2 resources**, and **2 prompts** to:
+**`boxfor`** is an open-source, zero-dependency **CLI, SDK & Model Context Protocol (`MCP`) server** (implemented in both Node.js ES Modules under [`src/`](src/) and Python stdlib under [`cli-pypi/src/boxfor/mcp_server.py`](cli-pypi/src/boxfor/mcp_server.py)) for **free always-on Python (`FastAPI`, `Flask`), Node.js (`Express`, `node:sqlite`), webhook receivers, and persistent `/data` SQLite hosting without credit card or signup** (no 15-minute idle sleep — 72-hour Ubuntu 24.04 VM alternative to Render free tier, PythonAnywhere, Cloudflare `wrangler deploy --temporary`, `trycloudflare`, and `ngrok` that stays online with your laptop closed). It gives AI coding and chat agents **26 tools**, **2 resources**, and **2 prompts** to:
 
 1. **Package & deploy local workspace directories** (`deploy_local_directory`) or public GitHub repositories directly to isolated **Ubuntu 24.04 Linux VMs** with live `https://<slug>.boxfor.ai` and `wss://` WebSocket URLs in **<1 second**.
 2. **Execute commands, manage files, and run `systemd` background services** (`provision_computer`, `exec_command`, `write_file`, `read_file`, `start_background_service`, `publish_web_app`) with persistent `/data` NVMe storage — **zero signup, zero API key required to start, zero CAPTCHA, and zero Proof-of-Work (`PoW`)**.

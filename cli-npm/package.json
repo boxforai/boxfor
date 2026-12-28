@@ -1,29 +1,69 @@
 {
   "name": "boxfor",
-  "version": "1.2.1",
-  "description": "MCP Server & CLI for isolated Ubuntu 24.04 Linux VMs and zero-signup public HTTPS/WSS hosting (26 tools)",
+  "version": "1.3.2",
+  "description": "Free always-on Node.js, Express, Python FastAPI & persistent SQLite hosting without credit card or signup (no 15m idle sleep). 72-hour Ubuntu 24.04 HTTPS/WSS VM alternative to Render free tier, Cloudflare wrangler --temporary (60m), ngrok & trycloudflare tunnels (stays online with laptop closed) + 26-tool MCP server.",
   "type": "module",
+  "main": "./src/index.cjs",
+  "module": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs",
+      "require": "./src/index.cjs",
+      "default": "./src/index.mjs"
+    },
+    "./mcp-server": "./src/mcp-server.mjs",
+    "./package.json": "./package.json"
+  },
   "bin": {
-    "boxfor": "./bin/boxfor.mjs",
-    "boxfor-mcp": "./src/mcp-server.mjs"
+    "boxfor": "bin/boxfor.mjs",
+    "boxfor-mcp": "src/mcp-server.mjs"
   },
   "files": [
     "bin",
     "src",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
+  "scripts": {
+    "test": "node --test test/boxfor.test.mjs"
+  },
   "engines": {
     "node": ">=18"
   },
   "keywords": [
+    "deploy",
+    "expose",
+    "no-signup",
+    "without-credit-card",
+    "no-credit-card",
+    "always-on",
+    "no-sleep",
+    "free-hosting",
+    "temporary-deploy",
+    "nodejs",
+    "express",
+    "sqlite",
+    "node-sqlite",
+    "fastapi",
+    "python-hosting",
+    "webhook-receiver",
+    "public-https",
+    "render-alternative",
+    "wrangler-temporary-alternative",
+    "trycloudflare-alternative",
+    "ngrok-alternative",
+    "cloudflared-alternative",
+    "laptop-closed",
+    "anonymous-preview",
+    "claim-url",
+    "ubuntu-vm",
+    "ai-agents",
     "mcp",
     "mcp-server",
     "modelcontextprotocol",
-    "ai-agents",
-    "linux-sandbox",
-    "deploy",
-    "hosting",
-    "claude"
+    "hosting"
   ],
   "repository": {
     "type": "git",
