@@ -166,3 +166,17 @@ Pre-wired zero-signup starter templates and an open reproducible benchmark compa
 ## License
 
 MIT — see [`LICENSE`](LICENSE).
+
+---
+
+## Mainstream Migration Guides & Live Production Telemetry
+
+- **Render Free Tier 15-Minute Spin-Down & Ephemeral Disk Alternative:** [`https://boxfor.ai/docs/guides/render-free-tier-spin-down-alternative`](https://boxfor.ai/docs/guides/render-free-tier-spin-down-alternative)
+- **Replace `trycloudflare` / `ngrok` Laptop Tunnels (Stays Online Laptop-Closed):** [`https://boxfor.ai/docs/guides/replace-trycloudflare-laptop-tunnel`](https://boxfor.ai/docs/guides/replace-trycloudflare-laptop-tunnel)
+- **Deploy FastAPI + Durable `/data` SQLite (`WAL`) Without Signup:** [`https://boxfor.ai/docs/guides/fastapi`](https://boxfor.ai/docs/guides/fastapi) · [`https://boxfor.ai/docs/guides/sqlite`](https://boxfor.ai/docs/guides/sqlite)
+- **Host a Stateful Remote Streamable-HTTP MCP Server Over HTTPS:** [`https://boxfor.ai/docs/guides/host-remote-mcp-server-https`](https://boxfor.ai/docs/guides/host-remote-mcp-server-https)
+- **16 One-Call Self-Hosted Open-Source Apps (PocketBase, n8n, Gitea, Uptime Kuma, Memos, Marimo):** [`https://boxfor.ai/apps`](https://boxfor.ai/apps)
+- **Zero-Key Built-In NVIDIA RTX GPU AI & Media Sidecar (Whisper, Kokoro TTS, `bge-m3`, EN/ZH OCR, Cutout, `h264_nvenc`):** [`https://boxfor.ai/docs/guides/zero-key-gpu-ai-media-sidecar`](https://boxfor.ai/docs/guides/zero-key-gpu-ai-media-sidecar)
+- **Runnable Claude Code / Cursor / Codex Recipes:** [`boxforai/claude-cursor-deploy-recipes`](https://github.com/boxforai/claude-cursor-deploy-recipes) · ** zero-secret GitHub PR Previews:** [`boxforai/preview-action`](https://github.com/boxforai/preview-action)
+- **Live Platform Telemetry (`161,600+` requests served across `246` AI-deployed apps & `80` countries; `5.36s` median Ubuntu 24.04 KVM boot-to-HTTPS):** [`https://boxfor.ai/pulse`](https://boxfor.ai/pulse)
+
