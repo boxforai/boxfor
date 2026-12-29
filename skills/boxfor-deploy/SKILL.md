@@ -8,6 +8,8 @@ platforms: [linux, macos, windows]
 metadata:
   tags: [deploy, hosting, free-hosting, without-credit-card, no-signup, no-sleep, always-on, fastapi, flask, nodejs, express, sqlite, webhook, temporary, cloudflare, render, ngrok, trycloudflare, ubuntu, agent, mcp, web-development]
   category: web-development
+category: web-development
+tags: [deploy, hosting, free-hosting, without-credit-card, no-signup, no-sleep, always-on, fastapi, flask, nodejs, express, sqlite, webhook, temporary, cloudflare, render, ngrok, trycloudflare, ubuntu, agent, mcp, web-development]
 ---
 
 # Boxfor 1-Hop Temporary & Persistent Ubuntu 24.04 VM Deploy
