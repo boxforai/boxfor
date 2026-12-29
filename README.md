@@ -162,6 +162,18 @@ uvx boxfor deploy . --slug my-app --port 8000
 npx -y boxfor exec "python3 -V && df -h /data"
 ```
 
+### Framework-Specific 1-Hop Deploy Packages & Agent Skills (`skills/`)
+
+Zero-bloat, zero-dependency framework adapters (auto-detecting entrypoints, `0.0.0.0` proxy binding, and `/data` SQLite/DuckDB persistence) plus installable `npx skills add boxforai/boxfor --skill <name>` Agent Skills:
+
+| Stack | 1-Command Deploy (`uvx` / `npx`) | Package | Agent Skill (`skills/`) |
+|---|---|---|---|
+| **FastAPI / ASGI + SQLite** | `uvx fastapi-instant-deploy --slug my-api` | [PyPI `fastapi-instant-deploy`](https://pypi.org/project/fastapi-instant-deploy/) | [`skills/boxfor-deploy`](skills/boxfor-deploy/SKILL.md) |
+| **Streamlit + DuckDB / SQLite** | `uvx streamlit-instant-deploy --slug my-board` | [PyPI `streamlit-instant-deploy`](https://pypi.org/project/streamlit-instant-deploy/) | [`skills/streamlit-instant-deploy`](skills/streamlit-instant-deploy/SKILL.md) |
+| **Gradio + RTX 3070 GPU AI** | `uvx gradio-instant-deploy --slug my-demo` | [PyPI `gradio-instant-deploy`](https://pypi.org/project/gradio-instant-deploy/) | [`skills/gradio-permanent-hosting`](skills/gradio-permanent-hosting/SKILL.md) |
+| **Flask / Gunicorn + SQLite** | `uvx flask-instant-deploy --slug my-flask` | [PyPI `flask-instant-deploy`](https://pypi.org/project/flask-instant-deploy/) | [`skills/boxfor-deploy`](skills/boxfor-deploy/SKILL.md) |
+| **Express / Fastify / Hono + SQLite** | `npx -y express-instant-deploy --slug my-express` | [npm `express-instant-deploy`](https://www.npmjs.com/package/express-instant-deploy) | [`skills/express-sqlite-instant-deploy`](skills/express-sqlite-instant-deploy/SKILL.md) |
+
 ---
 
 ## Starter Templates (`AGENTS.md` + `CLAUDE.md`) & Agent-Hosting Benchmark
