@@ -189,3 +189,9 @@ MIT — see [`LICENSE`](LICENSE).
 - **Runnable Claude Code / Cursor / Codex Recipes:** [`boxforai/claude-cursor-deploy-recipes`](https://github.com/boxforai/claude-cursor-deploy-recipes) · ** zero-secret GitHub PR Previews:** [`boxforai/preview-action`](https://github.com/boxforai/preview-action)
 - **Live Platform Telemetry (`161,600+` requests served across `246` AI-deployed apps & `80` countries; `5.36s` median Ubuntu 24.04 KVM boot-to-HTTPS):** [`https://boxfor.ai/pulse`](https://boxfor.ai/pulse)
 
+
+## Engineering Writeups & Benchmarks
+
+- [Benchmarking Claude, Codex, Gemini & Grok Deploying Stateful Python & Node.js + SQLite Web Apps (Laptop-Closed Test)](https://dev.to/boxforai/benchmarking-claude-codex-gemini-grok-deploying-stateful-python-nodejs-sqlite-web-apps-3d8d)
+- [Free Always-On Python FastAPI & Node.js Express + SQLite Hosting Without Credit Card or 15-Minute Sleep (2026 Guide)](https://dev.to/boxforai/free-always-on-python-fastapi-nodejs-express-sqlite-hosting-without-credit-card-or-15-minute-5814)
+- [Open-Source Benchmark & Deployment Docs (`boxforai.github.io`)](https://boxforai.github.io/)
