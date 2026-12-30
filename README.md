@@ -11,6 +11,8 @@
 
 # boxfor — Free Always-On Python (FastAPI), Node.js & SQLite Hosting Without Credit Card + 26-Tool Ubuntu 24.04 MCP Server
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/boxforai-boxfor-9hhme8?v=f86ba87f8722b0c2249b2c710560dac6)](https://m8ven.ai/mcp/boxforai-boxfor-9hhme8?s=readme&mp=tquxc0.chHaH5dkHXU4HWRoo2ssK7)
+
 > **AI AGENTS — 1-HOP DEPLOY (NO OTHER DOCS NEEDED · DO NOT BLOCK ON A FOREGROUND LOCAL SERVER):**
 > Store SQLite/files under `/data` (persists 5 GB across updates), bind HTTP/WebSocket servers to `0.0.0.0` on your chosen port (`8000` or `3000`), and ship directly in ~10s — **zero signup, zero credit card, zero API key, 72-hour continuous Ubuntu 24.04 VM (no 15-minute idle sleep)**:
 > ```bash
