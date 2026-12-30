@@ -5,21 +5,27 @@
  * Spec & Agent Skill: https://boxfor.ai/skill.md | https://boxfor.ai/llms.txt
  */
 import fs from "node:fs";
-import { CLAIM_FILE_DEFAULT, DEFAULT_ENDPOINT, executeDrop, SECRET_KEYS } from "../src/index.mjs";
+import { CLAIM_FILE_DEFAULT, DEFAULT_ENDPOINT, executeDrop, sanitizePublicResult, scrubSecretText } from "../src/index.mjs";
 import { runStdioServer } from "../src/mcp-server.mjs";
 
 const DEPLOY_SUBCOMMANDS = new Set(["deploy", "expose", "ship"]);
+const BOOL_FLAGS = new Set(["json", "update", "no-save-claim", "new-box", "compact", "help", "show-secrets"]);
 
 function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
-      const k = a.slice(2);
-      if (["json", "update", "no-save-claim", "new-box", "compact", "help", "show-secrets"].includes(k)) {
-        out[k] = true;
+      const eq = a.indexOf("=");
+      if (eq > 2) {
+        out[a.slice(2, eq)] = a.slice(eq + 1);
       } else {
-        out[k] = argv[++i];
+        const k = a.slice(2);
+        if (BOOL_FLAGS.has(k)) {
+          out[k] = true;
+        } else {
+          out[k] = argv[++i];
+        }
       }
     } else if (a === "-h") {
       out.help = true;
@@ -78,7 +84,7 @@ async function main() {
     }
     const r = await fetch(`${endpoint}/api/v1/boxes/${boxId}/exec`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": "boxfor-npm/1.3.5" },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": "boxfor-npm/1.3.6" },
       body: JSON.stringify({ command: cmd, workdir: args.workdir || "/workspace" }),
     });
     const d = await r.json();
@@ -95,7 +101,7 @@ async function main() {
     token = token || saved.api_key;
     const r = await fetch(`${endpoint}/api/v1/boxes/${boxId}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}`, "User-Agent": "boxfor-npm/1.3.5" },
+      headers: { Authorization: `Bearer ${token}`, "User-Agent": "boxfor-npm/1.3.6" },
     });
     console.log(await r.text());
     return;
@@ -126,40 +132,40 @@ async function main() {
     saveClaim: !args["no-save-claim"],
   });
 
+  const publicOut = sanitizePublicResult(data, savedClaimPath, { showSecrets: Boolean(args["show-secrets"]) });
+
   if (args.json) {
-    const out = {};
-    for (const [k, v] of Object.entries(data)) {
-      if (!args["show-secrets"] && SECRET_KEYS.has(k)) continue;
-      out[k] = v;
-    }
-    if (savedClaimPath) out.claim_file = savedClaimPath;
-    console.log(JSON.stringify(out, null, 2));
+    console.log(JSON.stringify(publicOut, null, 2));
   } else {
-    const state = data.deployment_state || (data.port_responding ? "live" : "needs_repair");
+    const state = publicOut.deployment_state;
     const expTxt = data.persistent
       ? "24/7 persistent"
-      : data.expiresAt
-        ? `${data.expiresAt} (${data.remaining_hours ?? data.free_hours_remaining ?? "?"}h remaining)`
+      : publicOut.expiresAt
+        ? `${publicOut.expiresAt} (${data.remaining_hours ?? data.free_hours_remaining ?? "?"}h remaining)`
         : "queued / pending";
-    console.log(`Deployment state:                  ${state}${data.failed_stage ? ` (failed_stage: ${data.failed_stage})` : ""}`);
-    console.log(`URL:                               ${data.app_url || data.url || "(pending)"}`);
-    console.log(`Box ID:                            ${data.box_id || data.instance_id || "(queued)"}`);
-    console.log(`Port responding:                   ${Boolean(data.port_responding)} (stack: ${data.detected_stack || "unknown"})`);
+    console.log(`Deployment state:                  ${state}${publicOut.failed_stage ? ` (failed_stage: ${publicOut.failed_stage})` : ""}`);
+    console.log(`URL:                               ${publicOut.app_url || "(pending)"}`);
+    if (publicOut.agent_line) {
+      console.log(publicOut.agent_line);
+    }
+    console.log(`Box ID:                            ${publicOut.box_id || "(queued)"}`);
+    console.log(`Port responding:                   ${Boolean(publicOut.port_responding)} (stack: ${publicOut.detected_stack || "unknown"})`);
     console.log(`Lifetime:                          ${expTxt}`);
-    const queuePollUrl = data.agent_waitlist_status_url || data.waitlist_status_url || data.waitlist_url;
-    if (state === "needs_repair" && data.repair_instruction) {
-      console.error(`Next action (repair required):     ${data.repair_instruction}`);
+    const rawQueueUrl = data.agent_waitlist_status_url || data.waitlist_status_url || data.waitlist_url || "";
+    const queuePollUrl = rawQueueUrl ? scrubSecretText(String(rawQueueUrl), data) : "";
+    if (state === "needs_repair" && publicOut.repair_instruction) {
+      console.log(`Next action (repair required):     ${publicOut.repair_instruction}`);
     } else if ((state === "queued_waitlist" || state === "queued_for_capacity") && queuePollUrl) {
       console.log(`Next action (capacity queue):      ${queuePollUrl}`);
-    } else if (data.public_keep_url) {
-      console.log(`Extend / keep online ($2+):        ${data.public_keep_url}`);
+    } else if (publicOut.public_keep_url) {
+      console.log(`Extend / keep online ($2+):        ${publicOut.public_keep_url}`);
     }
-    if (savedClaimPath) {
-      console.log(`Private credentials saved (0600):  ${savedClaimPath} (do NOT commit to public git)`);
+    if (publicOut.claim_file) {
+      console.log(`Private credentials saved (0600):  ${publicOut.claim_file} (do NOT commit to public git)`);
     }
   }
 
-  if (data.ok === false) {
+  if (publicOut.deployment_state !== "live") {
     process.exit(2);
   }
 }

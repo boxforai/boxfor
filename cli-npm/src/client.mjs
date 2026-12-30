@@ -4,6 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { sanitizePublicResult, savePrivateClaim } from "./index.mjs";
 import { packDirectoryTarGz } from "./tar.mjs";
 import { SERVER_VERSION } from "./tools.mjs";
 
@@ -73,33 +74,14 @@ export class BoxforComputeClient {
     if (data.api_key) this.apiKey = data.api_key;
     if (data.box_id) this.activeBoxId = data.box_id;
 
-    if (args.save_claim_file !== false && data.api_key) {
+    let savedClaimPath = null;
+    if (args.save_claim_file !== false && (data.api_key || data.claim_url || data.box_id || data.instance_id)) {
       const targetClaim = path.join(dirPath, ".boxfor-claim.json");
-      const claimPayload = {
-        box_id: data.box_id,
-        slug: data.slug,
-        app_url: data.app_url,
-        public_keep_url: data.public_keep_url,
-        keep_url: data.keep_url,
-        claim_url: data.claim_url,
-        api_key: data.api_key,
-        mcp_url: data.mcp_url,
-        expiresAt: data.expiresAt,
-      };
-      const prevUmask = process.umask(0o077);
       try {
-        const fd = fs.openSync(targetClaim, "w", 0o600);
-        try {
-          fs.writeFileSync(fd, JSON.stringify(claimPayload, null, 2) + "\n", "utf8");
-        } finally {
-          fs.closeSync(fd);
-        }
-        fs.chmodSync(targetClaim, 0o600);
-      } catch {} finally {
-        process.umask(prevUmask);
-      }
+        savedClaimPath = savePrivateClaim(targetClaim, data);
+      } catch {}
     }
-    return data;
+    return sanitizePublicResult(data, savedClaimPath);
   }
 
   async callComputeTool(name, args = {}) {

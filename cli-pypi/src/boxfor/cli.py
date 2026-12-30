@@ -11,6 +11,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tarfile
 import urllib.error
@@ -55,28 +56,109 @@ def _pack_directory_tar_gz(root: Path) -> bytes:
     return buf.getvalue()
 
 
-def _save_private_claim(path: Path, data: dict) -> None:
+def _extract_url_path(raw_url: object) -> str:
+    if not isinstance(raw_url, str) or not raw_url:
+        return ""
+    try:
+        p = urllib.parse.urlparse(raw_url).path or ""
+        if len(p) > 1 and not p.startswith("/keep/") and not p.startswith("/wake/"):
+            return p
+    except Exception:
+        pass
+    return ""
+
+
+def _is_safe_public_keep_url(keep_url: object, data: dict) -> bool:
+    if not isinstance(keep_url, str) or not keep_url:
+        return False
+    if "/claim/" in keep_url or "token=" in keep_url or "api_key=" in keep_url:
+        return False
+    if re.search(r"bl_(?:live|test)_[A-Za-z0-9_-]+", keep_url):
+        return False
+    for k in (data.get("api_key"), data.get("token"), data.get("claim_url"), data.get("claimUrl"), data.get("save_app_url")):
+        if isinstance(k, str) and k and k in keep_url:
+            return False
+    cp = _extract_url_path(data.get("claim_url") or data.get("claimUrl") or data.get("save_app_url"))
+    if cp and cp in keep_url:
+        return False
+    return True
+
+
+def _scrub_secret_text(text: object, data: dict) -> str:
+    if not isinstance(text, str) or not text:
+        return ""
+    out = text
+    url_secrets: list[object] = [data.get("claim_url"), data.get("claimUrl"), data.get("save_app_url")]
+    mcp_u = data.get("mcp_url")
+    if isinstance(mcp_u, str) and ("token=" in mcp_u or "api_key=" in mcp_u):
+        url_secrets.append(mcp_u)
+    keep_u = data.get("keep_url")
+    if keep_u and keep_u != data.get("public_keep_url") and not _is_safe_public_keep_url(keep_u, data):
+        url_secrets.append(keep_u)
+    for u in url_secrets:
+        if isinstance(u, str) and u:
+            out = out.replace(u, ".boxfor-claim.json")
+            cp = _extract_url_path(u)
+            if cp:
+                out = out.replace(cp, ".boxfor-claim.json")
+    for k in (data.get("api_key"), data.get("token")):
+        if isinstance(k, str) and k:
+            out = out.replace(k, "<api_key>")
+    out = re.sub(r"https?://[^\s\"'<>]+/claim/[^\s\"'<>]+", ".boxfor-claim.json", out)
+    out = re.sub(r"bl_(?:live|test)_[A-Za-z0-9_-]+", "<api_key>", out)
+    return out
+
+
+def _extract_agent_line(data: dict) -> str:
+    raw = ""
+    al = data.get("agent_line")
+    if isinstance(al, str) and al.strip():
+        raw = al.strip()
+    else:
+        adv = data.get("operational_advice")
+        if isinstance(adv, list) and adv and isinstance(adv[0], dict):
+            raw = str(adv[0].get("detail") or adv[0].get("message") or "").strip()
+    return _scrub_secret_text(raw, data) if raw else ""
+
+
+def _save_private_claim(path: Path, data: dict, *, is_update: bool = False) -> Path:
+    target = path
+    state = data.get("deployment_state") or ("live" if data.get("port_responding") else "needs_repair")
+    new_box_id = data.get("box_id") or data.get("instance_id")
+    existing: dict = {}
+    if target.exists():
+        try:
+            existing = json.loads(target.read_text(encoding="utf-8")) or {}
+        except Exception:
+            existing = {}
+    if not is_update and state != "live" and existing.get("box_id") and new_box_id and existing.get("box_id") != new_box_id:
+        target = target.parent / ".boxfor-repair.json"
+        existing = {}
+    same_box = bool(existing.get("box_id") and new_box_id and existing.get("box_id") == new_box_id)
     payload = {
-        "box_id": data.get("box_id") or data.get("instance_id"),
-        "slug": data.get("slug"),
-        "app_url": data.get("app_url") or data.get("url"),
-        "public_keep_url": data.get("public_keep_url"),
-        "keep_url": data.get("keep_url"),
-        "claim_url": data.get("claim_url"),
-        "api_key": data.get("api_key"),
-        "mcp_url": data.get("mcp_url"),
-        "expiresAt": data.get("expiresAt") or data.get("expires_at"),
+        "box_id": new_box_id or (existing.get("box_id") if same_box else None),
+        "slug": data.get("slug") or (existing.get("slug") if same_box else None),
+        "app_url": data.get("app_url") or data.get("url") or (existing.get("app_url") if same_box else None),
+        "public_keep_url": data.get("public_keep_url") or (existing.get("public_keep_url") if same_box else None),
+        "keep_url": data.get("keep_url") or (existing.get("keep_url") if same_box else None),
+        "claim_url": data.get("claim_url") or (existing.get("claim_url") if same_box else None),
+        "api_key": data.get("api_key") or (existing.get("api_key") if same_box else None),
+        "mcp_url": data.get("mcp_url") or (existing.get("mcp_url") if same_box else None),
+        "expiresAt": data.get("expiresAt") or data.get("expires_at") or (existing.get("expiresAt") if same_box else None),
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = Path(f"{target}.tmp")
     old_umask = os.umask(0o077)
     try:
-        fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        fd = os.open(str(tmp_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
             f.write("\n")
-        os.chmod(str(path), 0o600)
+        os.chmod(str(tmp_path), 0o600)
+        os.replace(str(tmp_path), str(target))
     finally:
         os.umask(old_umask)
+    return target
 
 
 def _load_claim(path: Path) -> dict:
@@ -91,7 +173,7 @@ def _http_json(
     body: bytes | None = None,
     headers: dict[str, str] | None = None,
 ) -> dict:
-    hdrs = {"User-Agent": "boxfor-cli/1.3.5 (+https://boxfor.ai)"}
+    hdrs = {"User-Agent": "boxfor-cli/1.3.6 (+https://boxfor.ai)"}
     if headers:
         hdrs.update(headers)
     req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
@@ -114,19 +196,40 @@ def _resolve_default_claim_path(path: str | os.PathLike[str], claim_file: str | 
     return raw.resolve() / CLAIM_FILE_DEFAULT
 
 
-def _sanitize_public_result(res: dict, saved_claim_path: Path | None = None) -> dict:
+def _sanitize_public_result(
+    res: dict,
+    saved_claim_path: Path | None = None,
+    *,
+    show_secrets: bool = False,
+) -> dict:
     state = res.get("deployment_state") or ("live" if res.get("port_responding") else "needs_repair")
+    live_url = res.get("app_url") or res.get("url")
+    exp = res.get("expiresAt") or res.get("expires_at")
+    keep_u = res.get("public_keep_url")
     out: dict[str, object] = {
-        "url": res.get("app_url") or res.get("url"),
+        "ok": state == "live",
+        "url": live_url,
+        "app_url": live_url,
         "slug": res.get("slug"),
         "box_id": res.get("box_id") or res.get("instance_id"),
-        "expires_at": res.get("expiresAt") or res.get("expires_at"),
+        "expires_at": exp,
+        "expiresAt": exp,
         "deployment_state": state,
         "port_responding": bool(res.get("port_responding")),
         "detected_stack": res.get("detected_stack"),
-        "public_keep_url": res.get("public_keep_url"),
+        "public_keep_url": keep_u if _is_safe_public_keep_url(keep_u, res) else None,
         "claim_file": str(saved_claim_path) if saved_claim_path is not None else None,
     }
+    if res.get("failed_stage"):
+        out["failed_stage"] = str(res["failed_stage"])
+    if res.get("repair_instruction"):
+        out["repair_instruction"] = _scrub_secret_text(str(res["repair_instruction"]), res)
+    agent_line = _extract_agent_line(res)
+    if agent_line:
+        out["agent_line"] = agent_line
+    if show_secrets:
+        out["api_key"] = res.get("api_key")
+        out["claim_url"] = res.get("claim_url")
     return out
 
 
@@ -254,9 +357,8 @@ def _execute_drop(
         res = _http_json(url, body=archive, headers=headers)
 
     saved_path: Path | None = None
-    if save_claim and res.get("api_key"):
-        _save_private_claim(resolved_claim_path, res)
-        saved_path = resolved_claim_path
+    if save_claim and (res.get("api_key") or res.get("claim_url") or res.get("box_id") or res.get("instance_id")):
+        saved_path = _save_private_claim(resolved_claim_path, res, is_update=update)
 
     return res, saved_path
 
@@ -386,39 +488,42 @@ def cmd_deploy(args: argparse.Namespace) -> int:
     except (FileNotFoundError, RuntimeError) as exc:
         raise SystemExit(str(exc)) from exc
 
+    public_out = _sanitize_public_result(
+        res,
+        saved_path,
+        show_secrets=bool(getattr(args, "show_secrets", False)),
+    )
+
     if args.json:
-        if getattr(args, "show_secrets", False):
-            out = dict(res)
-        else:
-            out = {k: v for k, v in res.items() if k not in SECRET_KEYS}
-        if saved_path is not None:
-            out["claim_file"] = str(saved_path)
-        print(json.dumps(out, indent=2))
+        print(json.dumps(public_out, indent=2))
     else:
-        state = res.get("deployment_state") or ("live" if res.get("port_responding") else "needs_repair")
+        state = str(public_out["deployment_state"])
         if res.get("persistent"):
             exp_txt = "24/7 persistent"
-        elif res.get("expiresAt"):
+        elif public_out.get("expiresAt"):
             hrs = res.get("remaining_hours") if res.get("remaining_hours") is not None else res.get("free_hours_remaining")
-            exp_txt = f"{res.get('expiresAt')} ({hrs if hrs is not None else '?'}h remaining)"
+            exp_txt = f"{public_out.get('expiresAt')} ({hrs if hrs is not None else '?'}h remaining)"
         else:
             exp_txt = "queued / pending"
-        stage_sfx = f" (failed_stage: {res.get('failed_stage')})" if res.get("failed_stage") else ""
+        stage_sfx = f" (failed_stage: {public_out.get('failed_stage')})" if public_out.get("failed_stage") else ""
         print(f"Deployment state:                  {state}{stage_sfx}")
-        print(f"URL:                               {res.get('app_url') or res.get('url') or '(pending)'}")
-        print(f"Box ID:                            {res.get('box_id') or res.get('instance_id') or '(queued)'}")
-        print(f"Port responding:                   {bool(res.get('port_responding'))} (stack: {res.get('detected_stack') or 'unknown'})")
+        print(f"URL:                               {public_out.get('app_url') or '(pending)'}")
+        if public_out.get("agent_line"):
+            print(public_out["agent_line"])
+        print(f"Box ID:                            {public_out.get('box_id') or '(queued)'}")
+        print(f"Port responding:                   {bool(public_out.get('port_responding'))} (stack: {public_out.get('detected_stack') or 'unknown'})")
         print(f"Lifetime:                          {exp_txt}")
-        queue_poll = res.get("agent_waitlist_status_url") or res.get("waitlist_status_url") or res.get("waitlist_url")
-        if state == "needs_repair" and res.get("repair_instruction"):
-            print(f"Next action (repair required):     {res.get('repair_instruction')}")
+        raw_queue = res.get("agent_waitlist_status_url") or res.get("waitlist_status_url") or res.get("waitlist_url")
+        queue_poll = _scrub_secret_text(str(raw_queue), res) if raw_queue else ""
+        if state == "needs_repair" and public_out.get("repair_instruction"):
+            print(f"Next action (repair required):     {public_out.get('repair_instruction')}")
         elif state in ("queued_waitlist", "queued_for_capacity") and queue_poll:
             print(f"Next action (capacity queue):      {queue_poll}")
-        elif res.get("public_keep_url"):
-            print(f"Extend / keep online ($2+):        {res.get('public_keep_url')}")
-        if saved_path is not None:
-            print(f"Private credentials saved (0600):  {saved_path} (do NOT commit to public git)")
-    return 2 if res.get("ok") is False else 0
+        elif public_out.get("public_keep_url"):
+            print(f"Extend / keep online ($2+):        {public_out.get('public_keep_url')}")
+        if public_out.get("claim_file"):
+            print(f"Private credentials saved (0600):  {public_out['claim_file']} (do NOT commit to public git)")
+    return 0 if public_out["deployment_state"] == "live" else 2
 
 
 def cmd_exec(args: argparse.Namespace) -> int:

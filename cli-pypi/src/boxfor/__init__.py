@@ -3,5 +3,5 @@ from __future__ import annotations
 
 from boxfor.cli import deploy, expose, ship
 
-__version__ = "1.3.5"
+__version__ = "1.3.6"
 __all__ = ["__version__", "deploy", "expose", "ship"]

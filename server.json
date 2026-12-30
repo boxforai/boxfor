@@ -3,7 +3,7 @@
   "name": "ai.boxfor/boxfor",
   "title": "boxfor — 28-Tool MCP Server for Ubuntu 24.04 Linux VMs & Instant HTTPS Hosting",
   "description": "Free 72h always-on Python/Node/SQLite Ubuntu 24.04 HTTPS VM & 28-tool MCP server (no credit card).",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "websiteUrl": "https://boxfor.ai",
   "repository": {
     "url": "https://github.com/boxforai/boxfor",
@@ -22,7 +22,7 @@
     {
       "registryType": "npm",
       "identifier": "boxfor",
-      "version": "1.3.5",
+      "version": "1.3.6",
       "transport": {
         "type": "stdio"
       }
@@ -30,7 +30,7 @@
     {
       "registryType": "pypi",
       "identifier": "boxfor",
-      "version": "1.3.5",
+      "version": "1.3.6",
       "transport": {
         "type": "stdio"
       }

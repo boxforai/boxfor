@@ -10,31 +10,105 @@ import { SERVER_VERSION } from "./tools.mjs";
 
 export const DEFAULT_ENDPOINT = (process.env.BOXFOR_API_URL || "https://boxfor.ai").replace(/\/+$/, "");
 export const CLAIM_FILE_DEFAULT = ".boxfor-claim.json";
-export const SECRET_KEYS = new Set(["api_key", "claim_url", "keep_url"]);
+export const SECRET_KEYS = new Set(["api_key", "claim_url", "keep_url", "token", "mcp_url", "save_app_url", "claimUrl"]);
 
-export function savePrivateClaim(filePath, data) {
+function extractUrlPath(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return "";
+  try {
+    const p = new URL(rawUrl).pathname || "";
+    if (p.length > 1 && !p.startsWith("/keep/") && !p.startsWith("/wake/")) return p;
+  } catch {}
+  return "";
+}
+
+export function isSafePublicKeepUrl(keepUrl, data = {}) {
+  if (!keepUrl || typeof keepUrl !== "string") return false;
+  if (keepUrl.includes("/claim/") || keepUrl.includes("token=") || keepUrl.includes("api_key=")) return false;
+  if (/bl_(?:live|test)_[A-Za-z0-9_-]+/.test(keepUrl)) return false;
+  for (const k of [data.api_key, data.token, data.claim_url, data.claimUrl, data.save_app_url]) {
+    if (k && typeof k === "string" && keepUrl.includes(k)) return false;
+  }
+  const cp = extractUrlPath(data.claim_url || data.claimUrl || data.save_app_url);
+  if (cp && keepUrl.includes(cp)) return false;
+  return true;
+}
+
+export function scrubSecretText(text, data = {}) {
+  if (!text || typeof text !== "string") return "";
+  let out = text;
+  const urlSecrets = [data.claim_url, data.claimUrl, data.save_app_url];
+  if (data.mcp_url && typeof data.mcp_url === "string" && (data.mcp_url.includes("token=") || data.mcp_url.includes("api_key="))) {
+    urlSecrets.push(data.mcp_url);
+  }
+  if (data.keep_url && data.keep_url !== data.public_keep_url && !isSafePublicKeepUrl(data.keep_url, data)) {
+    urlSecrets.push(data.keep_url);
+  }
+  for (const u of urlSecrets) {
+    if (u && typeof u === "string") {
+      out = out.split(u).join(".boxfor-claim.json");
+      const cp = extractUrlPath(u);
+      if (cp) out = out.split(cp).join(".boxfor-claim.json");
+    }
+  }
+  for (const k of [data.api_key, data.token]) {
+    if (k && typeof k === "string") {
+      out = out.split(k).join("<api_key>");
+    }
+  }
+  out = out.replace(/https?:\/\/[^\s"'<>]+\/claim\/[^\s"'<>]+/g, ".boxfor-claim.json");
+  out = out.replace(/bl_(?:live|test)_[A-Za-z0-9_-]+/g, "<api_key>");
+  return out;
+}
+
+export function extractAgentLine(data = {}) {
+  let raw = "";
+  if (typeof data.agent_line === "string" && data.agent_line.trim()) {
+    raw = data.agent_line.trim();
+  } else if (Array.isArray(data.operational_advice) && data.operational_advice[0] && typeof data.operational_advice[0] === "object") {
+    const a0 = data.operational_advice[0];
+    raw = String(a0.detail || a0.message || "").trim();
+  }
+  return raw ? scrubSecretText(raw, data) : "";
+}
+
+export function savePrivateClaim(filePath, data, { isUpdate = false } = {}) {
+  let absPath = path.resolve(filePath);
+  const state = data.deployment_state || (data.port_responding ? "live" : "needs_repair");
+  const newBoxId = data.box_id || data.instance_id || null;
+  let existing = {};
+  if (fs.existsSync(absPath)) {
+    try {
+      existing = JSON.parse(fs.readFileSync(absPath, "utf8")) || {};
+    } catch {}
+  }
+  if (!isUpdate && state !== "live" && existing.box_id && newBoxId && existing.box_id !== newBoxId) {
+    absPath = path.join(path.dirname(absPath), ".boxfor-repair.json");
+    existing = {};
+  }
+  const sameBox = Boolean(existing.box_id && newBoxId && existing.box_id === newBoxId);
   const payload = {
-    box_id: data.box_id || data.instance_id || null,
-    slug: data.slug || null,
-    app_url: data.app_url || data.url || null,
-    public_keep_url: data.public_keep_url || null,
-    keep_url: data.keep_url || null,
-    claim_url: data.claim_url || null,
-    api_key: data.api_key || null,
-    mcp_url: data.mcp_url || null,
-    expiresAt: data.expiresAt || data.expires_at || null,
+    box_id: newBoxId || (sameBox ? existing.box_id : null),
+    slug: data.slug || (sameBox ? existing.slug : null) || null,
+    app_url: data.app_url || data.url || (sameBox ? existing.app_url : null) || null,
+    public_keep_url: data.public_keep_url || (sameBox ? existing.public_keep_url : null) || null,
+    keep_url: data.keep_url || (sameBox ? existing.keep_url : null) || null,
+    claim_url: data.claim_url || (sameBox ? existing.claim_url : null) || null,
+    api_key: data.api_key || (sameBox ? existing.api_key : null) || null,
+    mcp_url: data.mcp_url || (sameBox ? existing.mcp_url : null) || null,
+    expiresAt: data.expiresAt || data.expires_at || (sameBox ? existing.expiresAt : null) || null,
   };
-  const absPath = path.resolve(filePath);
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  const tmpPath = `${absPath}.tmp`;
   const prevUmask = process.umask(0o077);
   try {
-    const fd = fs.openSync(absPath, "w", 0o600);
+    const fd = fs.openSync(tmpPath, "w", 0o600);
     try {
       fs.writeFileSync(fd, JSON.stringify(payload, null, 2) + "\n", "utf8");
     } finally {
       fs.closeSync(fd);
     }
-    fs.chmodSync(absPath, 0o600);
+    fs.chmodSync(tmpPath, 0o600);
+    fs.renameSync(tmpPath, absPath);
   } finally {
     process.umask(prevUmask);
   }
@@ -48,19 +122,39 @@ export function resolveClaimPath({ dir = ".", claimFile, github } = {}) {
   return path.join(path.resolve(dir), CLAIM_FILE_DEFAULT);
 }
 
-export function sanitizePublicResult(res, savedClaimPath = null) {
+export function sanitizePublicResult(res, savedClaimPath = null, { showSecrets = false } = {}) {
   const state = res.deployment_state || (res.port_responding ? "live" : "needs_repair");
-  return {
-    url: res.app_url || res.url || null,
+  const liveUrl = res.app_url || res.url || null;
+  const exp = res.expiresAt || res.expires_at || null;
+  const out = {
+    ok: state === "live",
+    url: liveUrl,
+    app_url: liveUrl,
     slug: res.slug || null,
     box_id: res.box_id || res.instance_id || null,
-    expires_at: res.expiresAt || res.expires_at || null,
     deployment_state: state,
     port_responding: Boolean(res.port_responding),
     detected_stack: res.detected_stack || null,
-    public_keep_url: res.public_keep_url || null,
+    expires_at: exp,
+    expiresAt: exp,
+    public_keep_url: isSafePublicKeepUrl(res.public_keep_url, res) ? res.public_keep_url : null,
     claim_file: savedClaimPath || null,
   };
+  if (res.failed_stage) {
+    out.failed_stage = String(res.failed_stage);
+  }
+  if (res.repair_instruction) {
+    out.repair_instruction = scrubSecretText(String(res.repair_instruction), res);
+  }
+  const agentLine = extractAgentLine(res);
+  if (agentLine) {
+    out.agent_line = agentLine;
+  }
+  if (showSecrets) {
+    out.api_key = res.api_key || null;
+    out.claim_url = res.claim_url || null;
+  }
+  return out;
 }
 
 function normalizeOptions(dirOrOptions = {}, maybeOptions = {}) {
@@ -158,8 +252,8 @@ export async function executeDrop(rawOpts = {}) {
   }
   const data = JSON.parse(text);
   let savedClaimPath = null;
-  if (opts.saveClaim !== false && data.api_key) {
-    savedClaimPath = savePrivateClaim(claimPath, data);
+  if (opts.saveClaim !== false && (data.api_key || data.claim_url || data.box_id || data.instance_id)) {
+    savedClaimPath = savePrivateClaim(claimPath, data, { isUpdate: Boolean(opts.update) });
   }
   return { data, savedClaimPath };
 }

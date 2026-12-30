@@ -18,15 +18,21 @@ export interface ExposeOptions {
 }
 
 export interface ExposeResult {
+  ok: boolean;
   url: string | null;
+  app_url: string | null;
   slug: string | null;
   box_id: string | null;
   expires_at: string | null;
+  expiresAt: string | null;
   deployment_state: string;
   port_responding: boolean;
   detected_stack: string | null;
   public_keep_url: string | null;
   claim_file: string | null;
+  failed_stage?: string;
+  repair_instruction?: string;
+  agent_line?: string;
 }
 
 export declare const SERVER_VERSION: string;

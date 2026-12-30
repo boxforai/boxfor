@@ -14,6 +14,16 @@
 
 # boxfor — Free Always-On Node.js, Express, Python FastAPI & SQLite Hosting Without Credit Card or Signup (`npx boxfor deploy`)
 
+> **AI AGENTS — 1-HOP DEPLOY (NO OTHER DOCS NEEDED · DO NOT BLOCK ON A FOREGROUND LOCAL SERVER):**
+> Store SQLite/files under `/data` (persists 5 GB across updates), bind HTTP/WebSocket servers to `0.0.0.0` on your chosen port (`3000` or `8000`), and ship directly in ~10s — **zero signup, zero credit card, zero API key, 72-hour continuous Ubuntu 24.04 VM (no 15-minute idle sleep)**:
+> ```bash
+> (set -eo pipefail; umask 077
+>   tar --exclude='.git' --exclude='node_modules' --exclude='.venv' --exclude='__pycache__' --exclude='.env' --exclude='.env.*' --exclude='.boxfor*' -czf - . \
+>   | curl -fsSL --data-binary @- "https://boxfor.ai/api/v1/drop?slug=my-app&port=3000&health_path=/" \
+>   | node -e 'const fs=require("fs"),raw=fs.readFileSync(0,"utf8");let d=null;try{d=JSON.parse(raw)}catch{}if(!d||typeof d!=="object"||!(d.box_id||d.app_url))process.exit(1);const st=d.deployment_state||"live";let dst=".boxfor-claim.json";if(st!=="live"&&fs.existsSync(dst)){try{const b=JSON.parse(fs.readFileSync(dst,"utf8")).box_id;if(b&&b!==d.box_id)dst=".boxfor-repair.json";}catch{}}fs.writeFileSync(dst+".tmp",raw,{mode:0o600});fs.chmodSync(dst+".tmp",0o600);fs.renameSync(dst+".tmp",dst);const a0=Array.isArray(d.operational_advice)&&d.operational_advice[0]&&typeof d.operational_advice[0]==="object"?d.operational_advice[0]:{};let c=String(a0.code||""),m=String(d.agent_line||d.repair_instruction||a0.detail||a0.message||""),k=String(d.public_keep_url||"");if(c&&m&&!m.includes(c))m=c+": "+m;else if(!m)m=c;for(const s of[d.api_key,d.claim_url])if(s){k=k.split(String(s)).join("");m=m.split(String(s)).join(dst);}console.log([d.app_url||d.url,d.deployment_state,d.expiresAt,k].filter(Boolean).join(" "));if(m)console.log(m);if(st!=="live")process.exit(2);')
+> ```
+> *(Or run `npx --yes boxfor deploy . --port 3000`.)* Verify `https://<slug>.boxfor.ai` returns `200`, then hand off the live HTTPS URL, 72h expiry timestamp, and public extension link (`https://boxfor.ai/keep/<slug>`).
+
 Ship any full-stack web application (`Node.js 22`, `node:sqlite`, `Express`, `WebSockets`, `Next.js`, `Vite`, `Python FastAPI`, `Flask`, `SQLite` webhook receiver, or `Dockerfile`) to a live `https://<slug>.boxfor.ai` and `wss://<slug>.boxfor.ai` URL in **1 command (`npx --yes boxfor deploy .`) or 1 JavaScript call** — **without credit card, zero account signup, zero API key, zero CAPTCHA, and no 15-minute idle sleep**.
 
 - **Free Render 15-minute sleep & Cloudflare `wrangler deploy --temporary` (60-min) alternative:** Unlike Render's free tier (spins down after 15m idle and wipes local SQLite) or Cloudflare `--temporary` (60-minute TTL, 128 MB V8 isolate requiring Worker/D1 rewrites), `boxfor` boots a real **72-hour Ubuntu 24.04 VM with a persistent 5 GB `/data` SQLite disk** in ~5.4 seconds.
@@ -84,9 +94,11 @@ npx --yes boxfor expose --update
 # Run a command inside your running Ubuntu 24.04 Linux box:
 npx --yes boxfor exec "ls -la /data"
 
-# Or deploy with pure tar + curl (no CLI needed, saves 0600 .boxfor-claim.json):
-(umask 077 && tar --exclude='.git' --exclude='node_modules' --exclude='.venv' --exclude='.env' --exclude='.boxfor*' -czf - . \
-  | curl -sS --data-binary @- "https://boxfor.ai/api/v1/drop?slug=my-app&port=3000" -o .boxfor-claim.json)
+# Or deploy with pure tar + curl (no CLI needed, validates receipt & atomically saves 0600 .boxfor-claim.json):
+(set -eo pipefail; umask 077
+  tar --exclude='.git' --exclude='node_modules' --exclude='.venv' --exclude='__pycache__' --exclude='.env' --exclude='.env.*' --exclude='.boxfor*' -czf - . \
+  | curl -fsSL --data-binary @- "https://boxfor.ai/api/v1/drop?slug=my-app&port=3000&health_path=/" \
+  | node -e 'const fs=require("fs"),raw=fs.readFileSync(0,"utf8");let d=null;try{d=JSON.parse(raw)}catch{}if(!d||typeof d!=="object"||!(d.box_id||d.app_url))process.exit(1);fs.writeFileSync(".boxfor-claim.json.tmp",raw,{mode:0o600});fs.chmodSync(".boxfor-claim.json.tmp",0o600);fs.renameSync(".boxfor-claim.json.tmp",".boxfor-claim.json");console.log([d.app_url||d.url,d.deployment_state,d.expiresAt,d.public_keep_url].filter(Boolean).join(" "));')
 ```
 
 ---

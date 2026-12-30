@@ -9,7 +9,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { deploy, expose, packDirectoryTarGz, SERVER_VERSION, ship } from "../src/index.mjs";
+import { deploy, expose, packDirectoryTarGz, sanitizePublicResult, SERVER_VERSION, ship } from "../src/index.mjs";
 import { createServer as createMcpServer } from "../src/mcp-server.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -96,7 +96,7 @@ test("pure-Node packDirectoryTarGz produces valid ustar tar.gz excluding secrets
 });
 
 test("ESM and CJS expose() save 0600 .boxfor-claim.json and hide secrets", async () => {
-  assert.equal(SERVER_VERSION, "1.3.5");
+  assert.equal(SERVER_VERSION, "1.3.6");
   assert.equal(ship, expose);
   const mock = await startMockServer();
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "boxfor-expose-"));
@@ -174,12 +174,43 @@ test("CLI boxfor expose and ship commands work and redact secrets from stdout", 
 
     const mcp = createMcpServer({ endpoint: mock.endpoint });
     const initResp = await mcp.handleMessage({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
-    assert.equal(initResp.result.serverInfo.version, "1.3.5");
+    assert.equal(initResp.result.serverInfo.version, "1.3.6");
 
     // Numeric port shorthand expose(3000, ...)
     const numPortRes = await expose(3000, { dir: tmpDir, slug: "num-port", endpoint: mock.endpoint });
     assert.equal(numPortRes.url, "https://num-port.boxfor.ai");
     assert.equal(mock.requests[mock.requests.length - 1].query.port, "3000");
+
+    // Allowlist & repair_instruction / agent_line scrubbing check
+    const scrubbed = sanitizePublicResult(
+      {
+        ok: false,
+        deployment_state: "needs_repair",
+        box_id: "ins_rep_1",
+        slug: "rep-demo",
+        app_url: "https://rep-demo.boxfor.ai",
+        public_keep_url: "https://boxfor.ai/keep/rep-demo",
+        api_key: "bl_live_SECRET_MARKER",
+        token: "bl_live_SECRET_MARKER",
+        claim_url: "https://boxfor.ai/claim/PRIVATE_CLAIM_MARKER",
+        save_app_url: "https://boxfor.ai/claim/PRIVATE_CLAIM_MARKER",
+        mcp_url: "https://boxfor.ai/mcp?token=bl_live_SECRET_MARKER",
+        message_for_user: "Leak bl_live_SECRET_MARKER and https://boxfor.ai/claim/PRIVATE_CLAIM_MARKER",
+        failed_stage: "entrypoint",
+        repair_instruction: "Fix cmd and redeploy using bl_live_SECRET_MARKER",
+        agent_line: "Check https://boxfor.ai/claim/PRIVATE_CLAIM_MARKER",
+      },
+      claimFile
+    );
+    const dumped = JSON.stringify(scrubbed);
+    assert.equal(scrubbed.ok, false);
+    assert.equal(scrubbed.failed_stage, "entrypoint");
+    assert.match(scrubbed.repair_instruction, /Fix cmd and redeploy/);
+    assert.doesNotMatch(dumped, /SECRET_MARKER/);
+    assert.doesNotMatch(dumped, /PRIVATE_CLAIM_MARKER/);
+    assert.equal("token" in scrubbed, false);
+    assert.equal("mcp_url" in scrubbed, false);
+    assert.equal("message_for_user" in scrubbed, false);
   } finally {
     await mock.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -14,7 +14,7 @@ import unittest
 import urllib.parse
 
 import boxfor
-from boxfor.cli import main as cli_main
+from boxfor.cli import _sanitize_public_result, main as cli_main
 from boxfor.mcp_server import BoxforMcpServer, SERVER_VERSION
 
 
@@ -85,8 +85,8 @@ class BoxforSdkAndCliTests(unittest.TestCase):
         _MockDropHandler.received_requests.clear()
 
     def test_version_alignment(self) -> None:
-        self.assertEqual(boxfor.__version__, "1.3.5")
-        self.assertEqual(SERVER_VERSION, "1.3.5")
+        self.assertEqual(boxfor.__version__, "1.3.6")
+        self.assertEqual(SERVER_VERSION, "1.3.6")
 
     def test_expose_saves_0600_claim_and_hides_secrets(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -191,7 +191,7 @@ class BoxforSdkAndCliTests(unittest.TestCase):
         resp = srv.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}})
         self.assertIsNotNone(resp)
         assert resp is not None
-        self.assertEqual(resp["result"]["serverInfo"]["version"], "1.3.5")
+        self.assertEqual(resp["result"]["serverInfo"]["version"], "1.3.6")
 
     def test_alert_flag_email_and_webhook(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -234,6 +234,37 @@ class BoxforSdkAndCliTests(unittest.TestCase):
                 )
             self.assertEqual(rc2, 0)
             self.assertEqual(_MockDropHandler.received_requests[-1]["query"]["alert_webhook"], "https://ntfy.sh/boxfor-alerts")
+
+    def test_strict_allowlist_and_repair_fields(self) -> None:
+        pub = _sanitize_public_result(
+            {
+                "ok": False,
+                "deployment_state": "needs_repair",
+                "box_id": "ins_rep_py",
+                "slug": "rep-py",
+                "app_url": "https://rep-py.boxfor.ai",
+                "public_keep_url": "https://boxfor.ai/keep/rep-py",
+                "api_key": "synthetic-account-marker-0123456789",
+                "token": "synthetic-account-marker-0123456789",
+                "claim_url": "https://boxfor.ai/synthetic-private-claim-marker",
+                "save_app_url": "https://boxfor.ai/synthetic-private-claim-marker",
+                "mcp_url": "https://boxfor.ai/mcp?token=synthetic-account-marker-0123456789",
+                "message_for_user": "synthetic-account-marker-0123456789 https://boxfor.ai/synthetic-private-claim-marker",
+                "failed_stage": "entrypoint",
+                "repair_instruction": "Specify --cmd 'uvicorn main:app --host 0.0.0.0 --port 8000'.",
+                "agent_line": "Service paused; check https://boxfor.ai/synthetic-private-claim-marker",
+            },
+            Path("/tmp/.boxfor-claim.json"),
+        )
+        dumped = json.dumps(pub)
+        self.assertFalse(pub["ok"])
+        self.assertEqual(pub["failed_stage"], "entrypoint")
+        self.assertIn("Specify --cmd", str(pub["repair_instruction"]))
+        self.assertNotIn("synthetic-account-marker-0123456789", dumped)
+        self.assertNotIn("synthetic-private-claim-marker", dumped)
+        self.assertNotIn("token", pub)
+        self.assertNotIn("mcp_url", pub)
+        self.assertNotIn("message_for_user", pub)
 
 
 if __name__ == "__main__":

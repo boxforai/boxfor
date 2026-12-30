@@ -1,6 +1,6 @@
 {
   "name": "boxfor",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "description": "Free always-on Node.js, Express, Python FastAPI & persistent SQLite hosting without credit card or signup (no 15m idle sleep). 72-hour Ubuntu 24.04 HTTPS/WSS VM alternative to Render free tier, Cloudflare wrangler --temporary, ngrok & trycloudflare tunnels (laptop closed) + 26-tool MCP server.",
   "type": "module",
   "main": "./src/mcp-server.mjs",
