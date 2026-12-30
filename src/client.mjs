@@ -1,10 +1,10 @@
 /**
  * BoxforComputeClient — Executes MCP tool calls against the boxfor.ai Ubuntu 24.04 Compute API
- * and handles local directory tar.gz packaging for `deploy_local_directory`.
+ * and handles zero-dependency local directory tar.gz packaging for `deploy_local_directory`.
  */
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { packDirectoryTarGz } from "./tar.mjs";
 import { SERVER_VERSION } from "./tools.mjs";
 
 export class BoxforComputeClient {
@@ -52,26 +52,7 @@ export class BoxforComputeClient {
 
   async deployLocalDirectory(args = {}) {
     const dirPath = path.resolve(args.directory || ".");
-    if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) {
-      throw new Error(`Directory not found: ${dirPath}`);
-    }
-    const tarBuf = execFileSync(
-      "tar",
-      [
-        "--exclude=.git",
-        "--exclude=node_modules",
-        "--exclude=.venv",
-        "--exclude=__pycache__",
-        "--exclude=.env",
-        "--exclude=.boxfor-claim.json",
-        "-czf",
-        "-",
-        "-C",
-        dirPath,
-        ".",
-      ],
-      { maxBuffer: 32 * 1024 * 1024 }
-    );
+    const tarBuf = packDirectoryTarGz(dirPath);
 
     const qs = new URLSearchParams();
     if (args.slug) qs.set("slug", String(args.slug));
@@ -98,16 +79,25 @@ export class BoxforComputeClient {
         box_id: data.box_id,
         slug: data.slug,
         app_url: data.app_url,
+        public_keep_url: data.public_keep_url,
         keep_url: data.keep_url,
         claim_url: data.claim_url,
         api_key: data.api_key,
         mcp_url: data.mcp_url,
         expiresAt: data.expiresAt,
       };
+      const prevUmask = process.umask(0o077);
       try {
-        fs.writeFileSync(targetClaim, JSON.stringify(claimPayload, null, 2) + "\n", { mode: 0o600 });
+        const fd = fs.openSync(targetClaim, "w", 0o600);
+        try {
+          fs.writeFileSync(fd, JSON.stringify(claimPayload, null, 2) + "\n", "utf8");
+        } finally {
+          fs.closeSync(fd);
+        }
         fs.chmodSync(targetClaim, 0o600);
-      } catch {}
+      } catch {} finally {
+        process.umask(prevUmask);
+      }
     }
     return data;
   }
@@ -117,7 +107,6 @@ export class BoxforComputeClient {
     if (name === "check_platform_capacity") return await this.checkPlatformCapacity();
     if (name === "send_platform_feedback") return await this.sendPlatformFeedback(args);
 
-    // Execute compute / VM / OSS app / marketplace action against authenticated or guest session
     const rpcUrl = this.apiKey
       ? `${this.endpoint}/mcp?token=${encodeURIComponent(this.apiKey)}`
       : `${this.endpoint}/mcp?guest=1`;
@@ -146,7 +135,6 @@ export class BoxforComputeClient {
       throw new Error(parsed.error.message || JSON.stringify(parsed.error));
     }
     const result = parsed.result || {};
-    // Capture newly issued guest api_key if returned by provision_computer / deploy_open_source_app
     try {
       const firstText = result?.content?.[0]?.text;
       if (firstText && firstText.startsWith("{")) {

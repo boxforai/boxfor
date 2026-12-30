@@ -4,13 +4,11 @@
  * Pure Node.js >=18 stdlib (ZERO npm dependencies — 100% auditable in seconds).
  * Spec & Agent Skill: https://boxfor.ai/skill.md | https://boxfor.ai/llms.txt
  */
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import path from "node:path";
+import { CLAIM_FILE_DEFAULT, DEFAULT_ENDPOINT, executeDrop, SECRET_KEYS } from "../src/index.mjs";
 import { runStdioServer } from "../src/mcp-server.mjs";
 
-const ENDPOINT = (process.env.BOXFOR_API_URL || "https://boxfor.ai").replace(/\/+$/, "");
-const CLAIM_FILE_DEFAULT = ".boxfor-claim.json";
+const DEPLOY_SUBCOMMANDS = new Set(["deploy", "expose", "ship"]);
 
 function parseArgs(argv) {
   const out = { _: [] };
@@ -18,7 +16,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const k = a.slice(2);
-      if (["json", "update", "no-save-claim", "new-box", "compact", "help"].includes(k)) {
+      if (["json", "update", "no-save-claim", "new-box", "compact", "help", "show-secrets"].includes(k)) {
         out[k] = true;
       } else {
         out[k] = argv[++i];
@@ -32,36 +30,38 @@ function parseArgs(argv) {
   return out;
 }
 
-function saveClaim(filePath, res) {
-  const payload = {
-    box_id: res.box_id,
-    slug: res.slug,
-    app_url: res.app_url,
-    claim_url: res.claim_url,
-    api_key: res.api_key,
-    mcp_url: res.mcp_url,
-    expiresAt: res.expiresAt,
-  };
-  fs.writeFileSync(filePath, JSON.stringify(payload, null, 2) + "\n", { mode: 0o600 });
-  try { fs.chmodSync(filePath, 0o600); } catch {}
-}
-
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const sub = args._[0] || "deploy";
   if (args.help) {
-    console.log("Usage:\n  npx boxfor mcp [--token bl_live_...]   # Run zero-auth stdio MCP server (23 Linux & HTTPS tools)\n  npx boxfor deploy [dir] [--slug name] [--port 8000] [--cmd '...'] [--github owner/repo] [--update] [--json]\n  npx boxfor exec '<command>'\n  npx boxfor destroy");
+    console.log(
+      [
+        "Usage:",
+        "  npx boxfor expose [dir] [--slug name] [--port 3000] [--cmd '...'] [--update] [--json]",
+        "  npx boxfor ship   [dir] [--slug name] [--port 3000] [--cmd '...'] [--update] [--json]",
+        "  npx boxfor deploy [dir] [--slug name] [--port 8000] [--cmd '...'] [--github owner/repo] [--update] [--json]",
+        "  npx boxfor mcp [--token bl_live_...]   # Run zero-auth stdio MCP server (26 Ubuntu Linux & HTTPS tools)",
+        "  npx boxfor exec '<command>'",
+        "  npx boxfor destroy",
+      ].join("\n")
+    );
     return;
   }
 
-  const endpoint = (args.url || args.endpoint || ENDPOINT).replace(/\/+$/, "");
+  const endpoint = (args.url || args.endpoint || DEFAULT_ENDPOINT).replace(/\/+$/, "");
   const claimFile = args["claim-file"] || CLAIM_FILE_DEFAULT;
   const fallbackDeployFile = ".boxfor-deploy.json";
   let token = args.token || process.env.BOXFOR_TOKEN || "";
   let saved = {};
-  const loadPath = fs.existsSync(claimFile) ? claimFile : (!args["claim-file"] && fs.existsSync(fallbackDeployFile) ? fallbackDeployFile : "");
+  const loadPath = fs.existsSync(claimFile)
+    ? claimFile
+    : !args["claim-file"] && fs.existsSync(fallbackDeployFile)
+      ? fallbackDeployFile
+      : "";
   if (loadPath) {
-    try { saved = JSON.parse(fs.readFileSync(loadPath, "utf8")); } catch {}
+    try {
+      saved = JSON.parse(fs.readFileSync(loadPath, "utf8"));
+    } catch {}
   }
 
   if (sub === "mcp") {
@@ -73,10 +73,12 @@ async function main() {
     const cmd = args._[1];
     const boxId = args["box-id"] || saved.box_id;
     token = token || saved.api_key;
-    if (!boxId || !token || !cmd) throw new Error("Usage: boxfor exec '<command>' (requires .boxfor-claim.json or --box-id & --token)");
+    if (!boxId || !token || !cmd) {
+      throw new Error("Usage: boxfor exec '<command>' (requires .boxfor-claim.json or --box-id & --token)");
+    }
     const r = await fetch(`${endpoint}/api/v1/boxes/${boxId}/exec`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": "boxfor-npm/1.0" },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": "boxfor-npm/1.3.5" },
       body: JSON.stringify({ command: cmd, workdir: args.workdir || "/workspace" }),
     });
     const d = await r.json();
@@ -93,80 +95,45 @@ async function main() {
     token = token || saved.api_key;
     const r = await fetch(`${endpoint}/api/v1/boxes/${boxId}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}`, "User-Agent": "boxfor-npm/1.0" },
+      headers: { Authorization: `Bearer ${token}`, "User-Agent": "boxfor-npm/1.3.5" },
     });
     console.log(await r.text());
     return;
   }
 
-  const dirArg = sub === "deploy" ? (args._[1] || ".") : sub;
-  let targetBoxId = args["box-id"] || "";
-  let targetSlug = args.slug || "";
-  if (args.update) {
-    if (!token && saved.api_key) token = saved.api_key;
-    if (!targetBoxId && saved.box_id) targetBoxId = saved.box_id;
-    if (!targetSlug && saved.slug) targetSlug = saved.slug;
-    if (!token || (!targetBoxId && !targetSlug)) {
-      console.error("Error: --update requires saved .boxfor-claim.json (or explicit --token and --box-id/--slug). Omit --update or pass --new-box for a fresh deployment.");
-      process.exit(1);
-    }
-  }
-  const headers = {
-    "User-Agent": "boxfor-npm/1.2 (+https://boxfor.ai)",
-    "X-Boxfor-Source": args.source || "boxfor-npm",
-  };
-  if (args["revision-id"]) headers["X-Boxfor-Revision"] = String(args["revision-id"]);
-  if (args["project-id"]) headers["X-Boxfor-Project"] = String(args["project-id"]);
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const isExplicitSub = DEPLOY_SUBCOMMANDS.has(sub);
+  const dirArg = isExplicitSub ? args._[1] || "." : sub;
+  const subTag = isExplicitSub ? sub : "deploy";
 
-  let resp;
-  if (args.github) {
-    headers["Content-Type"] = "application/json";
-    resp = await fetch(`${endpoint}/api/v1/drop`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        github_url: args.github,
-        slug: targetSlug || undefined,
-        box_id: targetBoxId || undefined,
-        new_box: args["new-box"] ? true : undefined,
-        port: args.port ? Number(args.port) : undefined,
-        cmd: args.cmd,
-        setup: args.setup,
-        health_path: args["health-path"] || undefined,
-        compact: args.compact ? true : undefined,
-      }),
-    });
-  } else {
-    const absDir = path.resolve(dirArg);
-    const tarBuf = execFileSync("tar", [
-      "--exclude=.git", "--exclude=node_modules", "--exclude=.venv", "--exclude=__pycache__",
-      "--exclude=.env", "--exclude=.boxfor*", "-czf", "-", "-C", absDir, ".",
-    ], { maxBuffer: 25 * 1024 * 1024 });
-    const qs = new URLSearchParams();
-    if (targetSlug) qs.set("slug", targetSlug);
-    if (targetBoxId) qs.set("box_id", targetBoxId);
-    if (args["new-box"]) qs.set("new_box", "1");
-    if (args.port) qs.set("port", String(args.port));
-    if (args.cmd) qs.set("cmd", args.cmd);
-    if (args.setup) qs.set("setup", args.setup);
-    if (args["health-path"]) qs.set("health_path", args["health-path"]);
-    if (args.compact) qs.set("compact", "1");
-    const url = `${endpoint}/api/v1/drop` + (qs.toString() ? `?${qs.toString()}` : "");
-    headers["Content-Type"] = "application/gzip";
-    resp = await fetch(url, { method: "POST", headers, body: tarBuf });
-  }
-
-  const text = await resp.text();
-  if (!resp.ok) {
-    console.error(`HTTP ${resp.status}: ${text}`);
-    process.exit(1);
-  }
-  const data = JSON.parse(text);
-  if (!args["no-save-claim"] && data.api_key) saveClaim(claimFile, data);
+  const { data, savedClaimPath } = await executeDrop({
+    dir: dirArg,
+    slug: args.slug,
+    boxId: args["box-id"],
+    newBox: Boolean(args["new-box"]),
+    port: args.port ? Number(args.port) : undefined,
+    cmd: args.cmd,
+    setup: args.setup,
+    github: args.github,
+    update: Boolean(args.update),
+    healthPath: args["health-path"],
+    revisionId: args["revision-id"],
+    projectId: args["project-id"],
+    source: args.source || `boxfor-npm-${subTag}`,
+    compact: Boolean(args.compact),
+    token: args.token,
+    endpoint,
+    claimFile: args["claim-file"] || undefined,
+    saveClaim: !args["no-save-claim"],
+  });
 
   if (args.json) {
-    console.log(JSON.stringify(data, null, 2));
+    const out = {};
+    for (const [k, v] of Object.entries(data)) {
+      if (!args["show-secrets"] && SECRET_KEYS.has(k)) continue;
+      out[k] = v;
+    }
+    if (savedClaimPath) out.claim_file = savedClaimPath;
+    console.log(JSON.stringify(out, null, 2));
   } else {
     const state = data.deployment_state || (data.port_responding ? "live" : "needs_repair");
     const expTxt = data.persistent
@@ -187,10 +154,11 @@ async function main() {
     } else if (data.public_keep_url) {
       console.log(`Extend / keep online ($2+):        ${data.public_keep_url}`);
     }
-    if (!args["no-save-claim"] && data.api_key) {
-      console.log(`Private credentials saved (0600):  ${claimFile} (do NOT commit to public git)`);
+    if (savedClaimPath) {
+      console.log(`Private credentials saved (0600):  ${savedClaimPath} (do NOT commit to public git)`);
     }
   }
+
   if (data.ok === false) {
     process.exit(2);
   }

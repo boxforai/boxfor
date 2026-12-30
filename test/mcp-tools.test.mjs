@@ -96,7 +96,7 @@ test("pure-Node packDirectoryTarGz produces valid ustar tar.gz excluding secrets
 });
 
 test("ESM and CJS expose() save 0600 .boxfor-claim.json and hide secrets", async () => {
-  assert.equal(SERVER_VERSION, "1.3.0");
+  assert.equal(SERVER_VERSION, "1.3.5");
   assert.equal(ship, expose);
   const mock = await startMockServer();
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "boxfor-expose-"));
@@ -174,7 +174,12 @@ test("CLI boxfor expose and ship commands work and redact secrets from stdout", 
 
     const mcp = createMcpServer({ endpoint: mock.endpoint });
     const initResp = await mcp.handleMessage({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
-    assert.equal(initResp.result.serverInfo.version, "1.3.0");
+    assert.equal(initResp.result.serverInfo.version, "1.3.5");
+
+    // Numeric port shorthand expose(3000, ...)
+    const numPortRes = await expose(3000, { dir: tmpDir, slug: "num-port", endpoint: mock.endpoint });
+    assert.equal(numPortRes.url, "https://num-port.boxfor.ai");
+    assert.equal(mock.requests[mock.requests.length - 1].query.port, "3000");
   } finally {
     await mock.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
